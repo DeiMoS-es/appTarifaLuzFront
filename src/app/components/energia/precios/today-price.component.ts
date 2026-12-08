@@ -17,7 +17,7 @@ import { buildTodayPriceViewModel, TodayPriceViewModel } from './today-price';
         <p id="current-price-title" class="m-0 text-sm font-semibold uppercase tracking-[0.14em] text-slate-700"><span class="mr-2 text-sky-500" aria-hidden="true">✓</span>Precio actual</p>
         <p class="my-5 text-[3.2rem] font-extrabold leading-none tracking-tight text-slate-950" *ngIf="view.currentPrice; else noCurrent">{{ view.currentPrice }} <span class="text-lg font-medium text-slate-700">€/kWh</span></p>
         <ng-template #noCurrent><p class="my-5 text-2xl font-bold text-slate-800">No disponible</p></ng-template>
-        <p class="m-0 inline-flex rounded-full bg-sky-100 px-4 py-2 text-sm font-semibold text-sky-600"><span class="mr-2" aria-hidden="true">●</span>{{ view.badge }}</p>
+        <p class="m-0 inline-flex rounded-full bg-sky-100 px-4 py-2 text-sm font-semibold text-sky-700"><span class="mr-2" aria-hidden="true">●</span>{{ view.badge }}</p>
       </article>
 
       <article class="flex items-center gap-4 rounded-[18px] bg-[#073f78] px-5 py-6 text-white shadow-[0_8px_20px_rgba(7,63,120,0.18)]" data-recommendation aria-labelledby="recommendation-title">
@@ -39,9 +39,9 @@ import { buildTodayPriceViewModel, TodayPriceViewModel } from './today-price';
       </section>
 
       <dl class="grid grid-cols-2 gap-4" data-today-summary>
-        <div class="rounded-[16px] bg-white p-4 shadow-sm" style="border-top: 4px solid #38bdf8;"><dt class="text-sm font-medium text-slate-700">↓ Mínimo</dt><dd class="mb-0 ml-0 mt-3 font-mono text-2xl font-bold">{{ view.summary.minimum }} <small class="text-xs">€/kWh</small></dd><p class="mb-0 mt-3 text-xs text-slate-500">◷ {{ view.summary.minimumTime }}</p></div>
-        <div class="rounded-[16px] bg-white p-4 shadow-sm" style="border-top: 4px solid #ef4444;"><dt class="text-sm font-medium text-slate-700">↑ Máximo</dt><dd class="mb-0 ml-0 mt-3 font-mono text-2xl font-bold">{{ view.summary.maximum }} <small class="text-xs">€/kWh</small></dd><p class="mb-0 mt-3 text-xs text-slate-500">◷ {{ view.summary.maximumTime }}</p></div>
-        <div class="col-span-2 grid grid-cols-[auto_1fr_auto] items-center gap-4 rounded-[16px] bg-slate-200 p-4"><span class="text-2xl" aria-hidden="true">Σ</span><div><dt class="text-sm font-semibold text-slate-700">Media diaria</dt><p class="m-0 text-xs text-slate-500">Promedio de 24h</p></div><dd class="m-0 font-mono text-xl font-bold">{{ view.summary.average }} <small class="text-xs">€/kWh</small></dd></div>
+        <div class="rounded-[16px] bg-white p-4 shadow-sm" style="border-top: 4px solid #38bdf8;"><dt class="text-sm font-medium text-slate-700">↓ Mínimo</dt><dd class="mb-0 ml-0 mt-3 font-mono text-2xl font-bold">{{ view.summary.minimum }} <small class="text-xs">€/kWh</small></dd><dd class="mb-0 mt-3 text-xs text-slate-500">◷ {{ view.summary.minimumTime }}</dd></div>
+        <div class="rounded-[16px] bg-white p-4 shadow-sm" style="border-top: 4px solid #ef4444;"><dt class="text-sm font-medium text-slate-700">↑ Máximo</dt><dd class="mb-0 ml-0 mt-3 font-mono text-2xl font-bold">{{ view.summary.maximum }} <small class="text-xs">€/kWh</small></dd><dd class="mb-0 mt-3 text-xs text-slate-500">◷ {{ view.summary.maximumTime }}</dd></div>
+        <div class="col-span-2 flex items-center gap-4 rounded-[16px] bg-slate-200 p-4"><dt class="flex flex-1 items-center gap-4 text-sm font-semibold text-slate-700"><span class="text-2xl" aria-hidden="true">Σ</span><span>Media diaria<span class="mt-0.5 block text-xs font-normal text-slate-500">Promedio de 24h</span></span></dt><dd class="m-0 font-mono text-xl font-bold">{{ view.summary.average }} <small class="text-xs">€/kWh</small></dd></div>
       </dl>
     </div>
   `,

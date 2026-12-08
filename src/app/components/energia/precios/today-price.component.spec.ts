@@ -47,6 +47,35 @@ describe('TodayPriceComponent', () => {
     ]);
   });
 
+  it('renders a dl[data-today-summary] where every div child contains only dt and dd elements', () => {
+    const dl = fixture.nativeElement.querySelector('dl[data-today-summary]') as HTMLElement;
+    expect(dl).not.toBeNull();
+    for (const child of Array.from(dl.children) as HTMLElement[]) {
+      const tag = child.tagName.toLowerCase();
+      if (tag === 'div') {
+        const invalid = Array.from(child.children).filter(
+          (c) => !['dt', 'dd'].includes((c as HTMLElement).tagName.toLowerCase())
+        );
+        expect(invalid.length).withContext(
+          `div inside dl must contain only dt/dd, found: ${invalid.map((c) => (c as HTMLElement).tagName).join(', ')}`
+        ).toBe(0);
+      } else {
+        expect(['dt', 'dd'].includes(tag)).withContext(
+          `dl direct child must be div, dt, or dd — found <${tag}>`
+        ).toBeTrue();
+      }
+    }
+    // No dt/dd must exist outside the dl
+    const allTerms = Array.from(
+      fixture.nativeElement.querySelectorAll('dt, dd')
+    ) as HTMLElement[];
+    for (const el of allTerms) {
+      expect(dl.contains(el)).withContext(
+        `<${el.tagName.toLowerCase()}> found outside dl[data-today-summary]`
+      ).toBeTrue();
+    }
+  });
+
   it('renders all 24 accessible bars with only four sparse visible hour ticks', () => {
     fixture.componentRef.setInput('result', {
       ...result, expectedIntervalCount: 24, receivedIntervalCount: 24,

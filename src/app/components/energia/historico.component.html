@@ -1,4 +1,4 @@
-<div class="hist-wrap">
+<main class="hist-wrap" aria-label="Histórico de precios de la luz">
   <div class="zone-selector" *ngIf="false">
     <label for="historico-zone">Zona</label>
     <select id="historico-zone" [ngModel]="selectedZone" (ngModelChange)="changeZone($event)">
@@ -115,4 +115,4 @@
       <button class="load-btn">Cargar semanas anteriores ▾</button>
     </div>
   </div>
-</div>
+</main>
