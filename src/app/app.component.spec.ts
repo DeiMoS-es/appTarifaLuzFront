@@ -72,7 +72,7 @@ describe('AppComponent', () => {
     expect(match('hoy', 'extra')).toBeNull();
   });
 
-  it('uses real route links and keeps History honestly disabled', async () => {
+  it('uses real route links and historico enabled as a third nav link', async () => {
     const router = TestBed.inject(Router);
     const fixture = TestBed.createComponent(AppComponent);
     fixture.detectChanges();
@@ -81,12 +81,11 @@ describe('AppComponent', () => {
     fixture.detectChanges();
     const compiled = fixture.nativeElement as HTMLElement;
     const links = Array.from(compiled.querySelectorAll('nav a')) as HTMLAnchorElement[];
-    const history = compiled.querySelector('[aria-label="Historial, próximamente"]') as HTMLButtonElement;
 
     expect(compiled.querySelector('header a')?.getAttribute('href')).toBe('/hoy');
-    expect(links.map(link => link.getAttribute('href'))).toEqual(['/hoy', '/manana']);
+    expect(links.map(link => link.getAttribute('href'))).toEqual(['/hoy', '/manana', '/historico']);
     expect(links[0].getAttribute('aria-current')).toBe('page');
-    expect(history.disabled).toBeTrue();
+    expect(links[2].getAttribute('aria-label')).toBe('Ir al historial');
     expect(compiled.querySelectorAll('app-icon svg[aria-hidden="true"]')).toHaveSize(6);
   });
 
@@ -106,6 +105,7 @@ describe('AppComponent', () => {
       expect(fixture.nativeElement.querySelectorAll('[data-day]')).toHaveSize(1);
     }
 
-    expect(getPrecios.calls.allArgs()).toEqual([['today'], ['tomorrow']]);
+    expect(getPrecios.calls.allArgs()).toEqual([['today', 'peninsular'], ['tomorrow', 'peninsular']]);
+
   });
 });

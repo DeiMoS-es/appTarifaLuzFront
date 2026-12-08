@@ -4,7 +4,7 @@ import { AvailableResult, DayPriceResult, UnavailableResult } from '../interface
 import { PreciosService } from './precios.service';
 
 describe('PreciosService', () => {
-  const baseUrl = 'https://app-tarifa-luz-back.vercel.app/api/precios';
+  const baseUrl = 'http://localhost:3000/api/precios';
   let httpTestingController: HttpTestingController;
   let service: PreciosService;
 
@@ -41,7 +41,7 @@ describe('PreciosService', () => {
     service.getPrecios('today').subscribe(value => result = value);
 
     const request = httpTestingController.expectOne(
-      `${baseUrl}?day=today`
+      `${baseUrl}?day=today&zone=peninsular`
     );
     expect(request.request.method).toBe('GET');
     request.flush(response);
@@ -66,7 +66,7 @@ describe('PreciosService', () => {
     service.getPrecios('tomorrow').subscribe(value => result = value);
 
     const request = httpTestingController.expectOne(
-      `${baseUrl}?day=tomorrow`
+      `${baseUrl}?day=tomorrow&zone=peninsular`
     );
     expect(request.request.method).toBe('GET');
     request.flush(response);

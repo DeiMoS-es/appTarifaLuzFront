@@ -65,7 +65,7 @@ describe('PreciosComponent', () => {
   it('requests today and tomorrow independently and stores both results', () => {
     component.ngOnInit();
 
-    expect(getPrecios.calls.allArgs()).toEqual([['today'], ['tomorrow']]);
+    expect(getPrecios.calls.allArgs()).toEqual([['today', 'peninsular'], ['tomorrow', 'peninsular']]);
     expect(component.todayDay).toEqual({
       selector: 'today',
       state: 'loading',
@@ -154,9 +154,9 @@ describe('PreciosComponent', () => {
     component.retry('tomorrow');
 
     expect(getPrecios.calls.allArgs()).toEqual([
-      ['today'],
-      ['tomorrow'],
-      ['tomorrow']
+      ['today', 'peninsular'],
+      ['tomorrow', 'peninsular'],
+      ['tomorrow', 'peninsular']
     ]);
     expect(component.todayDay).toBe(preservedToday);
     expect(component.tomorrowDay).toEqual({
@@ -267,7 +267,7 @@ describe('PreciosComponent', () => {
       expect(fixture.nativeElement.textContent).toContain('Hoy');
       expect(fixture.nativeElement.textContent).not.toContain('Mañana');
       expect(fixture.nativeElement.querySelectorAll('[data-day]')).toHaveSize(1);
-      expect(getPrecios.calls.allArgs()).toEqual([['today'], ['tomorrow']]);
+      expect(getPrecios.calls.allArgs()).toEqual([['today', 'peninsular'], ['tomorrow', 'peninsular']]);
     });
 
     it('updates to only Tomorrow when the reused route input changes', () => {
@@ -282,7 +282,7 @@ describe('PreciosComponent', () => {
       expect(tomorrow.querySelector('[data-notify]').disabled).toBeTrue();
       expect(tomorrow.textContent).toContain('no se ha programado ninguna notificación');
       tomorrow.querySelector('[data-retry]').click();
-      expect(getPrecios.calls.mostRecent().args).toEqual(['tomorrow']);
+      expect(getPrecios.calls.mostRecent().args).toEqual(['tomorrow', 'peninsular']);
       expect(component.todayDay.result).toBe(availableToday);
     });
 
@@ -325,7 +325,7 @@ describe('PreciosComponent', () => {
       expect(fixture.nativeElement.textContent).toContain('No se pudieron cargar los precios');
       expect(fixture.nativeElement.querySelector('[data-derived]')).toBeNull();
       fixture.nativeElement.querySelector('[data-day="tomorrow"] button').click();
-      expect(getPrecios.calls.mostRecent().args).toEqual(['tomorrow']);
+      expect(getPrecios.calls.mostRecent().args).toEqual(['tomorrow', 'peninsular']);
     });
 
     it('shows coverage but suppresses every derived output for incomplete data', () => {
