@@ -10,6 +10,7 @@ import { PreciosComponent } from './components/energia/precios/precios.component
 import { BottomNavigationComponent } from './components/shared/bottom-navigation/bottom-navigation.component';
 import { HeaderComponent } from './components/shared/header/header.component';
 import { PreciosService } from './services/precios.service';
+import { SeoService } from './services/seo.service';
 
 describe('AppComponent', () => {
   let getPrecios: jasmine.Spy;
@@ -22,7 +23,10 @@ describe('AppComponent', () => {
       BottomNavigationComponent
     ],
     declarations: [AppComponent, PreciosComponent],
-    providers: [{
+    providers: [
+      // Stub — SEO behavior is verified in seo.service.spec.ts
+      { provide: SeoService, useValue: { } },
+    {
       provide: PreciosService,
       useFactory: () => ({ getPrecios: getPrecios = jasmine.createSpy('getPrecios').and.returnValue(NEVER) })
     }]
