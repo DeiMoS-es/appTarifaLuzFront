@@ -1,8 +1,11 @@
-import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { Component } from '@angular/core';
+import { ComponentFixture, TestBed, fakeAsync, tick } from '@angular/core/testing';
 import { RouterTestingModule } from '@angular/router/testing';
+import { Router } from '@angular/router';
 import { Title, Meta } from '@angular/platform-browser';
 import { DOCUMENT } from '@angular/common';
 import { NotFoundComponent } from './not-found.component';
+import { SeoService } from '../../services/seo.service';
 
 describe('NotFoundComponent', () => {
   let fixture: ComponentFixture<NotFoundComponent>;
@@ -20,6 +23,15 @@ describe('NotFoundComponent', () => {
 
     fixture = TestBed.createComponent(NotFoundComponent);
     fixture.detectChanges();
+  });
+
+  // R3-001: destroy the fixture after each spec so ngOnDestroy removes the
+  // robots noindex meta and it does not bleed into later specs.
+  afterEach(() => {
+    fixture.destroy();
+    // Safety net: remove any residual robots meta the component may not have
+    // cleaned up (e.g. if ngOnDestroy is ever removed).
+    document.querySelector('meta[name="robots"]')?.remove();
   });
 
   it('renders exactly one h1', () => {
@@ -66,4 +78,66 @@ describe('NotFoundComponent', () => {
     const metaTag = document.querySelector('meta[name="robots"]');
     expect(metaTag?.getAttribute('content')).toBe('noindex');
   });
+
+  // R3-001: verify ngOnDestroy cleans up the robots noindex meta so it does
+  // not persist in document.head after the component is destroyed.
+  it('removes meta[name="robots"][content="noindex"] after component is destroyed', () => {
+    // Confirm the meta is present while the component is alive.
+    expect(document.querySelector('meta[name="robots"][content="noindex"]')).not.toBeNull();
+    fixture.destroy();
+    expect(document.querySelector('meta[name="robots"][content="noindex"]')).toBeNull();
+  });
+});
+
+// ---------------------------------------------------------------------------
+// R3-002: integration describe — SeoService + NotFoundComponent together.
+// Proves the final title and robots are correct after a real router navigation
+// to an unknown URL, regardless of NavigationEnd subscription order.
+// ---------------------------------------------------------------------------
+@Component({ template: '<router-outlet></router-outlet>' })
+class RootComponent {}
+
+describe('NotFoundComponent — SeoService routing integration', () => {
+  let router: Router;
+
+  beforeEach(fakeAsync(() => {
+    TestBed.configureTestingModule({
+      imports: [RouterTestingModule.withRoutes([
+        { path: '**', component: NotFoundComponent },
+      ])],
+      declarations: [NotFoundComponent, RootComponent],
+      providers: [
+        Title,
+        Meta,
+        { provide: DOCUMENT, useValue: document },
+      ],
+    }).compileComponents();
+
+    // Instantiate SeoService (providedIn: 'root') to subscribe to NavigationEnd
+    // just as it does in the real app, so the ordering risk is exercised.
+    TestBed.inject(SeoService);
+
+    const root = TestBed.createComponent(RootComponent);
+    router = TestBed.inject(Router);
+    root.detectChanges();
+    router.initialNavigation();
+    tick();
+    root.detectChanges();
+  }));
+
+  afterEach(() => {
+    document.querySelector('meta[name="robots"]')?.remove();
+  });
+
+  it('sets title «Página no encontrada | Tarifa Luz Hora» after navigation to unknown URL', fakeAsync(() => {
+    router.navigateByUrl('/a-completely-unknown-path');
+    tick();
+    expect(document.title).toBe('Página no encontrada | Tarifa Luz Hora');
+  }));
+
+  it('sets meta robots=noindex after navigation to unknown URL', fakeAsync(() => {
+    router.navigateByUrl('/another-unknown-path');
+    tick();
+    expect(document.querySelector('meta[name="robots"]')?.getAttribute('content')).toBe('noindex');
+  }));
 });

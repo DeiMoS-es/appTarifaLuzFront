@@ -48,16 +48,8 @@ const ROUTE_SEO: Record<string, SeoConfig> = {
   },
 };
 
-const DEFAULT_SEO: SeoConfig = {
-  title: 'Precio de la Electricidad | Tarifa Luz Hora',
-  description:
-    'Consulta los precios de la electricidad hora a hora en España. Tarifa PVPC para Península, Canarias, Baleares, Ceuta y Melilla.',
-  canonical: `${HOST}/hoy`,
-  ogTitle: 'Precio de la Electricidad | Tarifa Luz Hora',
-  ogDescription:
-    'Consulta los precios de la electricidad hora a hora en España. Tarifa PVPC para Península, Canarias, Baleares, Ceuta y Melilla.',
-  ogUrl: `${HOST}/hoy`,
-};
+// DEFAULT_SEO removed: unknown paths (e.g. the wildcard 404 route) are handled
+// by their own component (NotFoundComponent) and must not be overridden here.
 
 @Injectable({ providedIn: 'root' })
 export class SeoService {
@@ -72,10 +64,15 @@ export class SeoService {
       .subscribe(e => this.updateForUrl(e.urlAfterRedirects));
   }
 
-  /** Update all head SEO tags for the given URL path. Public for testability. */
+  /** Update all head SEO tags for the given URL path. Public for testability.
+   *  Unknown paths (e.g. the 404 wildcard route) are intentionally skipped so
+   *  that NotFoundComponent can apply its own SEO without an ordering dependency.
+   */
   updateForUrl(url: string): void {
     const path = url.split('?')[0].split('#')[0];
-    this.applyConfig(ROUTE_SEO[path] ?? DEFAULT_SEO);
+    const cfg = ROUTE_SEO[path];
+    if (!cfg) return; // unknown route: let the component handle its own SEO
+    this.applyConfig(cfg);
   }
 
   private applyConfig(cfg: SeoConfig): void {

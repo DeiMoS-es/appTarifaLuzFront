@@ -124,4 +124,17 @@ describe('SeoService', () => {
     tick();
     expect(meta.getTag('property="og:title"')?.content).toBe('Histórico de Precios de la Luz | Tarifa Luz Hora');
   }));
+
+  // R3-002: SeoService must not override title/meta for unknown paths (wildcard / 404 routes).
+  // Uses updateForUrl directly because RouterTestingModule here has no wildcard route.
+  it('does not modify title or meta when updateForUrl receives an unknown path', fakeAsync(() => {
+    router.navigateByUrl('/hoy');
+    tick();
+    const knownTitle = titleService.getTitle();
+    expect(knownTitle).toBe('Precio de la Luz Hoy | Tarifa Luz Hora');
+
+    // Call updateForUrl with an unknown path — SeoService must leave title unchanged.
+    service.updateForUrl('/page-that-does-not-exist');
+    expect(titleService.getTitle()).toBe(knownTitle);
+  }));
 });
