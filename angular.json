@@ -76,6 +76,42 @@
             "browserTarget": "AppTarifaLuzFront:build"
           }
         },
+        "server": {
+          "builder": "@angular-devkit/build-angular:server",
+          "options": {
+            "outputPath": "dist/app-tarifa-luz-front-server",
+            "main": "src/main.server.ts",
+            "tsConfig": "tsconfig.server.json"
+          },
+          "configurations": {
+            "production": {
+              "outputHashing": "media"
+            },
+            "development": {
+              "optimization": false,
+              "sourceMap": true,
+              "extractLicenses": false
+            }
+          },
+          "defaultConfiguration": "production"
+        },
+        "prerender": {
+          "builder": "@nguniversal/builders:prerender",
+          "options": {
+            "browserTarget": "AppTarifaLuzFront:build:production",
+            "serverTarget": "AppTarifaLuzFront:server:production",
+            "routes": ["/hoy", "/manana", "/historico"],
+            "guessRoutes": false
+          },
+          "configurations": {
+            "production": {},
+            "development": {
+              "browserTarget": "AppTarifaLuzFront:build:development",
+              "serverTarget": "AppTarifaLuzFront:server:development"
+            }
+          },
+          "defaultConfiguration": "production"
+        },
         "test": {
           "builder": "@angular-devkit/build-angular:karma",
           "options": {

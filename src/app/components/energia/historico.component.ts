@@ -1,4 +1,5 @@
-import { Component, OnInit } from '@angular/core';
+import { Component, Inject, OnInit, PLATFORM_ID } from '@angular/core';
+import { isPlatformBrowser } from '@angular/common';
 import { HistoricoService } from 'src/app/services/historico.service';
 import { PrecioDiario, PriceZone } from 'src/app/interfaces/data';
 
@@ -42,9 +43,13 @@ export class HistoricoComponent implements OnInit {
   selectedWeekDays: PrecioDiario[] | null = null;
 
 
-  constructor(private historicoService: HistoricoService) {}
+  constructor(
+    private historicoService: HistoricoService,
+    @Inject(PLATFORM_ID) private platformId: object
+  ) {}
 
   ngOnInit(): void {
+    if (!isPlatformBrowser(this.platformId)) return;
     this.load(this.range);
   }
 

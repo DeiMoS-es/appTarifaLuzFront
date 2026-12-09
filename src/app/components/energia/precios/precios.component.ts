@@ -1,4 +1,5 @@
-import { Component, Input, OnDestroy, OnInit, Optional } from '@angular/core';
+import { Component, Inject, Input, OnDestroy, OnInit, Optional, PLATFORM_ID } from '@angular/core';
+import { isPlatformBrowser } from '@angular/common';
 import { ActivatedRoute } from '@angular/router';
 import { PreciosService } from 'src/app/services/precios.service';
 import { AvailableResult, DayPriceResult, DaySelector, FailureResult, PriceZone, UnavailableResult } from 'src/app/interfaces/data';
@@ -40,13 +41,18 @@ export class PreciosComponent implements OnInit, OnDestroy {
   private readonly daySubscriptions: Partial<Record<DaySelector, Subscription>> = {};
   private routeParamSubscription?: Subscription;
 
-  constructor(private preciosService: PreciosService, @Optional() private route?: ActivatedRoute) {}
+  constructor(
+    private preciosService: PreciosService,
+    @Inject(PLATFORM_ID) private platformId: object,
+    @Optional() private route?: ActivatedRoute
+  ) {}
 
   ngOnInit() {
     this.routeParamSubscription = this.route?.paramMap.subscribe(params => {
       const selectedDay = params.get('selectedDay');
       if (selectedDay === 'today' || selectedDay === 'tomorrow') this.selectedDay = selectedDay;
     });
+    if (!isPlatformBrowser(this.platformId)) return;
     this.loadDay('today');
     this.loadDay('tomorrow');
   }

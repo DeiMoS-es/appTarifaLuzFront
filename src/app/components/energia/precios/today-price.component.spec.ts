@@ -1,3 +1,4 @@
+import { ChangeDetectorRef } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { AvailableResult } from '../../../interfaces/data';
 import { TodayPriceComponent } from './today-price.component';
@@ -105,5 +106,34 @@ describe('TodayPriceComponent', () => {
     fixture.destroy();
     jasmine.clock().tick(60_000);
     expect(fixture.componentInstance.view).toBe(viewAtDestroy);
+  });
+});
+
+describe('TodayPriceComponent – platform guard', () => {
+  const result: AvailableResult = {
+    selector: 'today', resolvedDate: '2026-08-21', timeZone: 'Europe/Madrid',
+    expectedIntervalCount: 1, receivedIntervalCount: 1, state: 'available',
+    values: [{ startsAt: '2026-08-21T00:00:00+02:00', instant: '2026-08-20T22:00:00Z',
+               utcOffsetMinutes: 120, valueEurMWh: 50 }]
+  };
+
+  it('does NOT schedule a refresh timer when platform is server', () => {
+    const mockCdr = { markForCheck: jasmine.createSpy('markForCheck') } as unknown as ChangeDetectorRef;
+    const serverComp = new TodayPriceComponent(mockCdr, 'server' as unknown as object);
+    serverComp.result = result;
+    serverComp.ngOnInit();
+    // timer property stays undefined when platform is server (no window.setTimeout scheduled)
+    expect((serverComp as any).timer).toBeUndefined();
+    serverComp.ngOnDestroy();
+  });
+
+  it('schedules a refresh timer when platform is browser', () => {
+    const mockCdr = { markForCheck: jasmine.createSpy('markForCheck') } as unknown as ChangeDetectorRef;
+    const browserComp = new TodayPriceComponent(mockCdr, 'browser' as unknown as object);
+    browserComp.result = result;
+    browserComp.ngOnInit();
+    // timer should be set to some numeric ID when platform is browser
+    expect((browserComp as any).timer).toBeDefined();
+    browserComp.ngOnDestroy();
   });
 });

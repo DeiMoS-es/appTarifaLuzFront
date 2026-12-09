@@ -59,7 +59,7 @@ describe('PreciosComponent', () => {
         return request.asObservable();
       }
     );
-    component = new PreciosComponent({ getPrecios } as unknown as PreciosService);
+    component = new PreciosComponent({ getPrecios } as unknown as PreciosService, 'browser' as unknown as object);
   });
 
   it('requests today and tomorrow independently and stores both results', () => {
@@ -240,6 +240,26 @@ describe('PreciosComponent', () => {
       }
     });
     expect(component.tomorrowDay.result).toBe(unavailableTomorrow);
+  });
+
+  describe('platform guard', () => {
+    it('does NOT call getPrecios when platform is server', () => {
+      const serverComp = new PreciosComponent(
+        { getPrecios } as unknown as PreciosService, 'server' as unknown as object
+      );
+      serverComp.ngOnInit();
+      expect(getPrecios).not.toHaveBeenCalled();
+      serverComp.ngOnDestroy();
+    });
+
+    it('calls getPrecios when platform is browser', () => {
+      const browserComp = new PreciosComponent(
+        { getPrecios } as unknown as PreciosService, 'browser' as unknown as object
+      );
+      browserComp.ngOnInit();
+      expect(getPrecios.calls.allArgs()).toEqual([['today', 'peninsular'], ['tomorrow', 'peninsular']]);
+      browserComp.ngOnDestroy();
+    });
   });
 
   describe('route-selected presentation', () => {

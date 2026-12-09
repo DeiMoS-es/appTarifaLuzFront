@@ -1,6 +1,7 @@
 import {
-  ChangeDetectionStrategy, ChangeDetectorRef, Component, Input, OnChanges, OnDestroy, OnInit
+  ChangeDetectionStrategy, ChangeDetectorRef, Component, Inject, Input, OnChanges, OnDestroy, OnInit, PLATFORM_ID
 } from '@angular/core';
+import { isPlatformBrowser } from '@angular/common';
 import { CommonModule } from '@angular/common';
 import { AvailableResult } from '../../../interfaces/data';
 import { IconComponent } from '../../shared/icon/icon.component';
@@ -54,10 +55,14 @@ export class TodayPriceComponent implements OnInit, OnChanges, OnDestroy {
   view!: TodayPriceViewModel;
   private timer?: number;
 
-  constructor(private readonly changeDetector: ChangeDetectorRef) {}
+  constructor(
+    private readonly changeDetector: ChangeDetectorRef,
+    @Inject(PLATFORM_ID) private readonly platformId: object
+  ) {}
 
   ngOnInit(): void {
     this.updateView();
+    if (!isPlatformBrowser(this.platformId)) return;
     this.scheduleNextRefresh();
   }
 
