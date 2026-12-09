@@ -9,10 +9,12 @@
       ]
     }
   ],
+  "redirects": [
+    { "source": "/precios", "destination": "/hoy", "permanent": true }
+  ],
   "rewrites": [
     { "source": "/hoy", "destination": "/hoy/index.html" },
     { "source": "/manana", "destination": "/manana/index.html" },
-    { "source": "/historico", "destination": "/historico/index.html" },
-    { "source": "/(.*)", "destination": "/index.html" }
+    { "source": "/historico", "destination": "/historico/index.html" }
   ]
 }

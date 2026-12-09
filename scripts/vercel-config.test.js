@@ -3,14 +3,20 @@
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
-const test = require('node:test');
+const { test, before } = require('node:test');
 
 const vercelPath = path.join(__dirname, '..', 'vercel.json');
-let config; // set in first test; subsequent tests depend on it
 
-test('vercel.json is valid JSON', () => {
+// R3-001 fix: parse vercel.json once in the before hook so a JSON syntax error
+// gives a precise failure message on EVERY test rather than cascading TypeErrors.
+let config;
+before(() => {
   const raw = fs.readFileSync(vercelPath, 'utf8');
-  config = JSON.parse(raw); // throws JSONDecodeError if invalid
+  config = JSON.parse(raw); // throws SyntaxError with exact position if invalid
+  assert.ok(typeof config === 'object' && config !== null, 'vercel.json must be a non-null JSON object');
+});
+
+test('vercel.json parses as a valid non-null JSON object', () => {
   assert.ok(typeof config === 'object' && config !== null);
 });
 
@@ -47,8 +53,19 @@ test('headers[0] Cache-Control value contains immutable', () => {
   assert.ok(cc.value.includes('immutable'), 'Cache-Control must contain immutable');
 });
 
+test('/precios has a permanent redirect to /hoy', () => {
+  const redirects = config.redirects ?? [];
+  const redir = redirects.find(r => r.source === '/precios');
+  assert.ok(redir, '/precios redirect must exist in config.redirects');
+  assert.equal(redir.destination, '/hoy', '/precios must redirect to /hoy');
+  assert.ok(
+    redir.permanent === true || redir.statusCode === 301,
+    '/precios redirect must be permanent (permanent:true or statusCode:301)'
+  );
+});
+
 test('/hoy, /manana, /historico rewrites each point to /<route>/index.html', () => {
-  const rewrites = config.rewrites;
+  const rewrites = config.rewrites ?? [];
   for (const route of ['hoy', 'manana', 'historico']) {
     const rw = rewrites.find(r => r.source === `/${route}`);
     assert.ok(rw, `rewrite for /${route} must exist`);
@@ -56,20 +73,11 @@ test('/hoy, /manana, /historico rewrites each point to /<route>/index.html', () 
   }
 });
 
-test('/hoy, /manana, /historico rewrites come before the /(.*) fallback', () => {
-  const rewrites = config.rewrites;
-  const fallbackIdx = rewrites.findIndex(r => r.source === '/(.*)');
-  assert.ok(fallbackIdx >= 0, '/(.*) fallback must exist');
-  for (const route of ['hoy', 'manana', 'historico']) {
-    const idx = rewrites.findIndex(r => r.source === `/${route}`);
-    assert.ok(idx >= 0, `rewrite for /${route} must exist`);
-    assert.ok(idx < fallbackIdx, `/${route} must come before /(.*) fallback`);
-  }
-});
-
-test('/(.*) fallback is the last rewrite and points to /index.html', () => {
-  const rewrites = config.rewrites;
-  const last = rewrites[rewrites.length - 1];
-  assert.equal(last.source, '/(.*)', 'last source must be /(.*)');
-  assert.equal(last.destination, '/index.html', 'last destination must be /index.html');
+test('rewrites do not contain a /(.*) catch-all — unknown paths must reach the real 404 page', () => {
+  const rewrites = config.rewrites ?? [];
+  const catchAll = rewrites.find(r => r.source === '/(.*)');
+  assert.ok(
+    !catchAll,
+    '/(.*) catch-all rewrite must not exist; removing it lets Vercel serve 404.html with status 404 for unknown paths'
+  );
 });

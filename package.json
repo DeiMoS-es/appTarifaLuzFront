@@ -8,7 +8,7 @@
     "build": "ng build",
     "watch": "ng build --watch --configuration development",
     "test": "ng test",
-    "build:ssg": "ng run AppTarifaLuzFront:prerender",
+    "build:ssg": "ng run AppTarifaLuzFront:prerender && node scripts/copy-404.js",
     "test:config": "node --test scripts/vercel-config.test.js"
   },
   "private": true,

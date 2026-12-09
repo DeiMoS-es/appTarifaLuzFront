@@ -1,4 +1,5 @@
 import { CommonModule } from '@angular/common';
+import { FormsModule } from '@angular/forms';
 import { By } from '@angular/platform-browser';
 import { TestBed } from '@angular/core/testing';
 import { Router, UrlSegment, UrlSegmentGroup } from '@angular/router';
@@ -7,10 +8,13 @@ import { NEVER } from 'rxjs';
 import { AppComponent } from './app.component';
 import { dayMatcher, routes } from './app-routing.module';
 import { PreciosComponent } from './components/energia/precios/precios.component';
+import { NotFoundComponent } from './components/not-found/not-found.component';
 import { BottomNavigationComponent } from './components/shared/bottom-navigation/bottom-navigation.component';
 import { HeaderComponent } from './components/shared/header/header.component';
 import { PreciosService } from './services/precios.service';
 import { SeoService } from './services/seo.service';
+import { Title, Meta } from '@angular/platform-browser';
+import { DOCUMENT } from '@angular/common';
 
 describe('AppComponent', () => {
   let getPrecios: jasmine.Spy;
@@ -18,12 +22,16 @@ describe('AppComponent', () => {
   beforeEach(() => TestBed.configureTestingModule({
     imports: [
       CommonModule,
+      FormsModule,
       RouterTestingModule.withRoutes(routes, { bindToComponentInputs: true }),
       HeaderComponent,
       BottomNavigationComponent
     ],
-    declarations: [AppComponent, PreciosComponent],
+    declarations: [AppComponent, PreciosComponent, NotFoundComponent],
     providers: [
+      Title,
+      Meta,
+      { provide: DOCUMENT, useValue: document },
       // Stub — SEO behavior is verified in seo.service.spec.ts
       { provide: SeoService, useValue: { } },
     {

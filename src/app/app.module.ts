@@ -13,13 +13,15 @@ import { TodayPriceComponent } from './components/energia/precios/today-price.co
 import { TomorrowPriceComponent } from './components/energia/precios/tomorrow-price.component';
 import { TomorrowUnavailableComponent } from './components/energia/precios/tomorrow-unavailable.component';
 import { HistoricoComponent } from './components/energia/historico.component';
+import { NotFoundComponent } from './components/not-found/not-found.component';
 
 @NgModule({
   declarations: [
     AppComponent,
     PreciosComponent,
     CardsComponent,
-    HistoricoComponent
+    HistoricoComponent,
+    NotFoundComponent,
   ],
   imports: [
     BrowserModule,

@@ -100,7 +100,7 @@
           "options": {
             "browserTarget": "AppTarifaLuzFront:build:production",
             "serverTarget": "AppTarifaLuzFront:server:production",
-            "routes": ["/hoy", "/manana", "/historico"],
+            "routes": ["/hoy", "/manana", "/historico", "/404"],
             "guessRoutes": false
           },
           "configurations": {
