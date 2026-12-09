@@ -421,4 +421,89 @@ describe('PreciosComponent', () => {
       }
     });
   });
+
+  describe('zone selector', () => {
+    let zoneFixture: ComponentFixture<PreciosComponent>;
+
+    beforeEach(async () => {
+      await TestBed.configureTestingModule({
+        imports: [CommonModule, TodayPriceComponent, TomorrowPriceComponent, TomorrowUnavailableComponent],
+        declarations: [PreciosComponent],
+        providers: [{ provide: PreciosService, useValue: { getPrecios } }],
+        schemas: [NO_ERRORS_SCHEMA]
+      }).compileComponents();
+      zoneFixture = TestBed.createComponent(PreciosComponent);
+      component = zoneFixture.componentInstance;
+      zoneFixture.detectChanges();
+    });
+
+    it('shows the zone selector label and control for the today (/hoy) view', () => {
+      const label = zoneFixture.nativeElement.querySelector('label[for="price-zone"]');
+      const select = zoneFixture.nativeElement.querySelector('#price-zone');
+      expect(label).not.toBeNull();
+      expect(select).not.toBeNull();
+    });
+
+    it('shows the zone selector label and control for the tomorrow (/manana) view', () => {
+      zoneFixture.componentRef.setInput('selectedDay', 'tomorrow');
+      zoneFixture.detectChanges();
+      const label = zoneFixture.nativeElement.querySelector('label[for="price-zone"]');
+      const select = zoneFixture.nativeElement.querySelector('#price-zone');
+      expect(label).not.toBeNull();
+      expect(select).not.toBeNull();
+    });
+
+    it('defaults to peninsular zone', () => {
+      expect(component.selectedZone).toBe('peninsular');
+    });
+
+    it('reloads both days with the new zone when changeZone is called', () => {
+      // 2 initial calls from detectChanges (today+tomorrow peninsular)
+      component.changeZone('canarias');
+      expect(getPrecios.calls.allArgs()).toEqual([
+        ['today', 'peninsular'],
+        ['tomorrow', 'peninsular'],
+        ['today', 'canarias'],
+        ['tomorrow', 'canarias']
+      ]);
+      expect(component.selectedZone).toBe('canarias');
+    });
+  });
+
+  describe('SEO headings – h1 and intro paragraph', () => {
+    let seoFixture: ComponentFixture<PreciosComponent>;
+
+    beforeEach(async () => {
+      await TestBed.configureTestingModule({
+        imports: [CommonModule, TodayPriceComponent, TomorrowPriceComponent, TomorrowUnavailableComponent],
+        declarations: [PreciosComponent],
+        providers: [{ provide: PreciosService, useValue: { getPrecios } }],
+        schemas: [NO_ERRORS_SCHEMA]
+      }).compileComponents();
+      seoFixture = TestBed.createComponent(PreciosComponent);
+      seoFixture.detectChanges();
+    });
+
+    it('renders h1 and intro paragraph for hoy while prices are still loading', () => {
+      const el: HTMLElement = seoFixture.nativeElement;
+      const h1 = el.querySelector('h1');
+      expect(h1).not.toBeNull();
+      expect(h1!.textContent!.trim()).toBe('Precio de la luz hoy por horas');
+      const p = el.querySelector('p.page-intro');
+      expect(p).not.toBeNull();
+      expect(p!.textContent!.trim()).toContain('Consulta el precio de la electricidad de hoy');
+    });
+
+    it('renders h1 and intro paragraph for manana while prices are still loading', () => {
+      seoFixture.componentRef.setInput('selectedDay', 'tomorrow');
+      seoFixture.detectChanges();
+      const el: HTMLElement = seoFixture.nativeElement;
+      const h1 = el.querySelector('h1');
+      expect(h1).not.toBeNull();
+      expect(h1!.textContent!.trim()).toBe('Precio de la luz mañana por horas');
+      const p = el.querySelector('p.page-intro');
+      expect(p).not.toBeNull();
+      expect(p!.textContent!.trim()).toContain('Red Eléctrica publica cada tarde');
+    });
+  });
 });

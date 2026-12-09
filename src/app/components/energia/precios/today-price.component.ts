@@ -1,8 +1,7 @@
 import {
   ChangeDetectionStrategy, ChangeDetectorRef, Component, Inject, Input, OnChanges, OnDestroy, OnInit, PLATFORM_ID
 } from '@angular/core';
-import { isPlatformBrowser } from '@angular/common';
-import { CommonModule } from '@angular/common';
+import { CommonModule, isPlatformBrowser } from '@angular/common';
 import { AvailableResult } from '../../../interfaces/data';
 import { IconComponent } from '../../shared/icon/icon.component';
 import { buildTodayPriceViewModel, TodayPriceViewModel } from './today-price';

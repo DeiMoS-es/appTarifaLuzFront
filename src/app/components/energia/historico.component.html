@@ -1,8 +1,10 @@
 <main class="hist-wrap" aria-label="Histórico de precios de la luz">
-  <div class="zone-selector" *ngIf="false">
+  <h1 class="page-heading">Histórico del precio de la luz</h1>
+  <p class="page-intro">Revisa cómo ha evolucionado el precio de la electricidad en la tarifa PVPC durante la última semana, el último mes o el último año. Comparar periodos te ayuda a detectar tendencias y a entender cuánto varía el coste de la luz según la época.</p>
+  <div class="zone-selector">
     <label for="historico-zone">Zona</label>
-    <select id="historico-zone" [ngModel]="selectedZone" (ngModelChange)="changeZone($event)">
-      <option *ngFor="let zone of zones" [value]="zone">{{ zone === 'peninsular' ? 'Península' : zone === 'canarias' ? 'Canarias' : zone === 'baleares' ? 'Baleares' : zone === 'ceuta' ? 'Ceuta' : 'Melilla' }}</option>
+    <select id="historico-zone" (change)="changeZone($any($event.target).value)">
+      <option *ngFor="let zone of zones" [value]="zone" [selected]="zone === selectedZone">{{ zone === 'peninsular' ? 'Península' : zone === 'canarias' ? 'Canarias' : zone === 'baleares' ? 'Baleares' : zone === 'ceuta' ? 'Ceuta' : 'Melilla' }}</option>
     </select>
   </div>
 
@@ -84,7 +86,7 @@
       </div>
     </div>
 
-    <h3 class="section-title">Desglose Diario</h3>
+    <h2 class="section-title">Desglose Diario</h2>
     <div *ngIf="selectedWeekDays && selectedWeekDays.length" class="card" style="--card-accent: #8b5cf6;">
       <div class="mb-2 font-semibold">Detalle de semana iniciada {{ selectedWeekStart }}</div>
       <div class="daily-list">

@@ -1,12 +1,14 @@
 <main class="days" aria-label="Precios de la electricidad">
-  <div class="zone-selector" *ngIf="false">
+  <div class="zone-selector">
     <label for="price-zone">Zona</label>
-    <select id="price-zone" [ngModel]="selectedZone" (ngModelChange)="changeZone($event)">
-      <option *ngFor="let zone of zones" [value]="zone">{{ zone === 'peninsular' ? 'Península' : zone === 'canarias' ? 'Canarias' : zone === 'baleares' ? 'Baleares' : zone === 'ceuta' ? 'Ceuta' : 'Melilla' }}</option>
+    <select id="price-zone" (change)="changeZone($any($event.target).value)">
+      <option *ngFor="let zone of zones" [value]="zone" [selected]="zone === selectedZone">{{ zone === 'peninsular' ? 'Península' : zone === 'canarias' ? 'Canarias' : zone === 'baleares' ? 'Baleares' : zone === 'ceuta' ? 'Ceuta' : 'Melilla' }}</option>
     </select>
   </div>
 
   <section *ngIf="selectedDay === 'today'" class="day" [class.today-available]="todayDay.state === 'available'" data-day="today" aria-labelledby="today-title">
+    <h1 class="page-heading">Precio de la luz hoy por horas</h1>
+    <p class="page-intro">Consulta el precio de la electricidad de hoy para cada hora del día en la tarifa regulada PVPC (2.0TD), con datos oficiales de Red Eléctrica. Elige tu zona (Península, Canarias, Baleares, Ceuta o Melilla), descubre las horas más baratas y más caras, y organiza el uso de tus electrodomésticos para ahorrar en la factura.</p>
     <ng-container *ngIf="availableResult(todayDay) as result; else todayState">
       <h2 id="today-title" class="sr-only">Hoy</h2>
       <p class="sr-only">{{ result.resolvedDate }}</p>
@@ -17,6 +19,8 @@
     </ng-template>
   </section>
   <section *ngIf="selectedDay === 'tomorrow'" class="day" [class.tomorrow-designed]="tomorrowDay.state === 'available' || tomorrowDay.state === 'unavailable'" data-day="tomorrow" aria-labelledby="tomorrow-title">
+    <h1 class="page-heading">Precio de la luz mañana por horas</h1>
+    <p class="page-intro">Red Eléctrica publica cada tarde, normalmente a partir de las 20:15, los precios de la tarifa PVPC (2.0TD) del día siguiente. Aquí los verás hora a hora en cuanto estén disponibles, para que planifiques con antelación cuándo poner el lavavajillas, la lavadora o cargar el coche eléctrico.</p>
     <ng-container *ngIf="availableResult(tomorrowDay) as result; else tomorrowState">
       <h2 id="tomorrow-title" class="sr-only">Mañana</h2>
       <app-tomorrow-price [result]="result" [todayResult]="availableResult(todayDay)"></app-tomorrow-price>
