@@ -108,9 +108,40 @@ Angular 16's `provideClientHydration()` is registered in `AppModule` so the brow
 - `showTooltipAtPoint()` calls `document.querySelector('.chart-area')` directly — raw DOM access bypasses Angular's hydration bookkeeping and produces NG0500 errors.
 - The insight card uses `[innerHTML]` binding — Angular 16 hydration cannot reconcile innerHTML-bound content.
 
-### Google Tag Manager — first-interaction loading
+### Google Tag Manager — inline loader and first-interaction loading
 
-GTM (container `GTM-WQ85NK9F`) is **not** loaded inline or after `window.load`. It is loaded only on the first user interaction — whichever of these events fires first:
+GTM (container `GTM-WQ85NK9F`) is loaded by a minimal, ES5-compatible inline `<script id="gtm-loader">` placed in the `<head>` of `src/index.html`. The script is **independent of Angular bootstrap**: it runs even if Angular fails to parse or load (old browser, CDN/chunk error), so sessions are always captured.
+
+#### Landing URL capture
+
+At script execution (page load, before any SPA navigation), the loader pushes a `landing` event to `window.dataLayer`:
+
+| dataLayer key | Value | Description |
+|---|---|---|
+| `event` | `'landing'` | Identifies this push |
+| `landing_page_location` | `location.href` | Full URL at landing (scheme, host, path, query) |
+| `landing_page_path` | `pathname + search` | Path and query without scheme/host |
+| `landing_page_referrer` | `document.referrer` | Referring URL; empty string for direct visits |
+
+This push happens **before** any Angular router navigation, so the values always reflect the true landing URL — not the destination URL of the first router link the user taps.
+
+> **GTM container change required (exact steps):**
+>
+> 1. **Create Data Layer Variables.** In GTM go to Variables → New → Variable Type: Data Layer Variable (Version 2). Create one per key:
+>    - Name `DLV - landing_page_location`, Data Layer Variable Name: `landing_page_location`
+>    - Name `DLV - landing_page_path`, Data Layer Variable Name: `landing_page_path`
+>    - Name `DLV - landing_page_referrer`, Data Layer Variable Name: `landing_page_referrer`
+>
+> 2. **Override `page_location` on the initial page_view only.** Create (or edit) a GA4 Event tag with event name `page_view` and add the Event Parameter `page_location` → `{{DLV - landing_page_location}}`. Use **one** of these triggers so it fires only once per page load, before GTM processes any other hits:
+>    - **Initialization - All Pages** (fires before other tags on each page load), or
+>    - **Custom Event** matching event name `landing` (fires when GTM loads after the first interaction; the `landing` push is already in `dataLayer` and is replayed).
+>    - On the **Google tag / GA4 Configuration tag**, set `send_page_view` = `false` to disable the automatic page_view it fires on initialization — otherwise the first page load is counted twice.
+>
+> 3. **Do NOT set `landing_page_location` on a tag that fires on every hit** (e.g. the base GA4 Configuration tag). The `landing_page_location` value is written once at page load and never updated, so attaching it as a persistent config parameter would stamp every subsequent SPA page_view with the original landing URL.
+
+#### First-interaction GTM loading
+
+After the landing push, the loader registers passive+once listeners for the first user interaction — whichever of these events fires first:
 
 | Event | Description |
 |---|---|
@@ -119,13 +150,13 @@ GTM (container `GTM-WQ85NK9F`) is **not** loaded inline or after `window.load`. 
 | `touchstart` | Touch screen |
 | `scroll` | Page scroll |
 
-All listeners are registered with `passive: true, once: true`. After the first event fires, all four listeners are removed and the GTM script is injected exactly once. There is **no timeout fallback**: if the user never interacts, GTM never loads.
+All listeners are registered with `{ passive: true, once: true }` where supported (feature-detected safely for old browsers, falling back to `false`). After the first event fires, all four listeners are removed and `gtm.js` is injected exactly once. There is **no timeout fallback**: if the user never interacts, GTM never loads.
 
-This loading strategy is implemented in `GtmService` (`src/app/services/gtm.service.ts`) and triggered from `AppComponent`. On the server (SSR / prerender), `GtmService.init()` is a no-op (platform guard). The noscript fallback iframe is kept in `index.html` for no-JS environments.
+The `<noscript>` iframe fallback is kept in `index.html` for no-JS environments.
 
-> **Note:** `window.dataLayer` is `undefined` until the first user interaction. Any code that pushes to it before GTM loads must guard with `window.dataLayer = window.dataLayer || []`.
+> **Early dataLayer access:** `window.dataLayer` exists from page load because the inline loader initialises it. If other code pushes to it before the `landing` event, it must still guard with `window.dataLayer = window.dataLayer || []` for safety.
 
-The prerendered HTML for `/hoy`, `/manana`, `/historico`, and `404.html` contains **no GTM script loading tag** — the noscript iframe is the only GTM-related element, and it only activates when JavaScript is unavailable.
+The prerendered HTML for `/hoy`, `/manana`, `/historico`, and `404.html` contains the inline loader (which Angular's prerender does not execute) but **no external `<script src="...gtm.js...">` tag** — `gtm.js` is never injected at build/prerender time. The `<noscript>` iframe is the only GTM element that activates when JavaScript is unavailable.
 
 ### Zone.js event coalescing
 

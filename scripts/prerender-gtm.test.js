@@ -3,15 +3,18 @@
  * prerender-gtm.test.js — node --test
  *
  * Verifies that every prerendered HTML file produced by `pnpm build:ssg`:
- *   • contains NO <script> tag that loads googletagmanager.com (GTM must be
- *     deferred to first user interaction via GtmService — no inline loader).
- *   • contains NO gtm.js reference inside any <script> tag.
+ *   • contains the inline GTM loader (<script id="gtm-loader">) — added in T11.
+ *   • contains NO external <script src="...googletagmanager.com..."> tag
+ *     (gtm.js is loaded only on first user interaction via the inline script,
+ *     never at page-load / prerender time).
+ *   • contains NO external <script src="...gtm.js..."> tag.
  *   • KEEPS the <noscript> GTM iframe (required for no-JS analytics).
  *   • carries the ng-server-context="ssg|..." attribute that confirms the
  *     prerender ran with provideClientHydration() active.
  *
- * All tests are skipped with an informative message when the dist directory
- * does not exist (run `pnpm build:ssg` first).
+ * R3-001 fix: each file is checked individually — if a specific output file is
+ * missing (e.g. 404.html before the copy step ran), only that file's tests are
+ * skipped with an instructive message; other files still run.
  */
 
 const { test } = require('node:test');
@@ -20,8 +23,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 
 const DIST = path.resolve(__dirname, '..', 'dist', 'app-tarifa-luz-front');
-const DIST_EXISTS = fs.existsSync(DIST);
-const SKIP_MSG = 'dist/app-tarifa-luz-front not found — run pnpm build:ssg first';
+const REPO_ROOT = path.resolve(__dirname, '..');
 
 /** Routes to validate: { label, file } */
 const ROUTES = [
@@ -32,14 +34,33 @@ const ROUTES = [
 ];
 
 for (const { label, file } of ROUTES) {
-  const skipOpts = DIST_EXISTS ? {} : { skip: SKIP_MSG };
+  // R3-001 fix: check each file independently so a missing file (e.g. 404.html
+  // before scripts/copy-404.js runs) skips only that file's tests with an
+  // instructive message rather than throwing ENOENT.
+  const fileExists = fs.existsSync(file);
+  const relFile = path.relative(REPO_ROOT, file).replace(/\\/g, '/');
+  const skipOpts = fileExists ? {} : {
+    skip: relFile + ' not found — run pnpm build:ssg first'
+  };
 
   // -------------------------------------------------------------------------
-  // No <script> that loads googletagmanager.com
+  // Inline GTM loader is present (T11)
   // -------------------------------------------------------------------------
-  test(`${label}: no <script> tag loads googletagmanager.com`, skipOpts, () => {
+  test(`${label}: inline GTM loader <script id="gtm-loader"> is present`, skipOpts, () => {
     const html = fs.readFileSync(file, 'utf-8');
-    // Match any <script ... googletagmanager.com (src attribute or inline src=)
+    const hasLoader = /<script[^>]*id="gtm-loader"/.test(html);
+    assert.ok(hasLoader,
+      `Inline <script id="gtm-loader"> not found in ${label} — was src/index.html used as the template?`
+    );
+  });
+
+  // -------------------------------------------------------------------------
+  // No external <script> that loads googletagmanager.com
+  // -------------------------------------------------------------------------
+  test(`${label}: no external <script> tag loads googletagmanager.com`, skipOpts, () => {
+    const html = fs.readFileSync(file, 'utf-8');
+    // Match any <script ... googletagmanager.com (src attribute only — inline
+    // script content may reference it as a URL string; that is expected).
     const match = html.match(/<script[^>]*googletagmanager\.com[^>]*>/);
     assert.ok(
       !match,
@@ -48,14 +69,17 @@ for (const { label, file } of ROUTES) {
   });
 
   // -------------------------------------------------------------------------
-  // No gtm.js URL referenced inside a <script> tag
+  // No external <script src> loading gtm.js
   // -------------------------------------------------------------------------
-  test(`${label}: no gtm.js reference in <script> tags`, skipOpts, () => {
+  test(`${label}: no external <script src> loading gtm.js`, skipOpts, () => {
     const html = fs.readFileSync(file, 'utf-8');
-    // Extract everything inside <script ...> tags (both inline and src attrs)
-    const scriptMatches = html.match(/<script\b[^>]*(?:src="[^"]*"|>[\s\S]*?<\/script>)/g) ?? [];
-    const hasGtmJs = scriptMatches.some(s => /gtm\.js/.test(s));
-    assert.ok(!hasGtmJs, `Found gtm.js inside a <script> tag in ${label}`);
+    // Only check src attributes — the inline loader script contains 'gtm.js'
+    // as a string inside its content; that is intentional and expected.
+    const hasExternalGtmJs = /<script\b[^>]+src="[^"]*gtm\.js[^"]*"/.test(html);
+    assert.ok(
+      !hasExternalGtmJs,
+      `Found external <script src="...gtm.js..."> in ${label} — GTM must load only on interaction`
+    );
   });
 
   // -------------------------------------------------------------------------
