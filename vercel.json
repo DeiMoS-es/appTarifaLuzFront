@@ -1,4 +1,5 @@
 {
+  "framework": null,
   "buildCommand": "pnpm build:ssg",
   "outputDirectory": "dist/app-tarifa-luz-front",
   "headers": [

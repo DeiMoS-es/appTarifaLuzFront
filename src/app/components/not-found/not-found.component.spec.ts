@@ -141,3 +141,110 @@ describe('NotFoundComponent — SeoService routing integration', () => {
     expect(document.querySelector('meta[name="robots"]')?.getAttribute('content')).toBe('noindex');
   }));
 });
+
+// ---------------------------------------------------------------------------
+// Canonical link handling on the 404 page (T9 / S7).
+// The prerendered /404 output must not contain a <link rel="canonical"> with
+// an empty href (or any href at all) — search engines treat an empty canonical
+// as a signal to the wrong URL.  The component must remove the element entirely.
+// ---------------------------------------------------------------------------
+// ---------------------------------------------------------------------------
+// Regression (T9 advisory): navigating 404 → /hoy must restore the canonical
+// link via SeoService.setCanonical.  Uses the real SeoService subscription to
+// NavigationEnd — exactly as the app does — so a broken wiring is caught.
+// ---------------------------------------------------------------------------
+@Component({ template: '' })
+class StubHoyComponent {}
+
+@Component({ template: '<router-outlet></router-outlet>' })
+class RootNav404HoyComponent {}
+
+describe('NotFoundComponent — canonical restored on navigation to /hoy', () => {
+  let router: Router;
+
+  beforeEach(fakeAsync(() => {
+    TestBed.configureTestingModule({
+      imports: [RouterTestingModule.withRoutes([
+        { path: 'hoy', component: StubHoyComponent },
+        { path: '**', component: NotFoundComponent },
+      ])],
+      declarations: [NotFoundComponent, RootNav404HoyComponent, StubHoyComponent],
+      providers: [
+        Title,
+        Meta,
+        { provide: DOCUMENT, useValue: document },
+      ],
+    }).compileComponents();
+
+    // Inject SeoService so its NavigationEnd subscription is active—
+    // exactly as the real app bootstrap does (providedIn: 'root').
+    TestBed.inject(SeoService);
+
+    const root = TestBed.createComponent(RootNav404HoyComponent);
+    router = TestBed.inject(Router);
+    root.detectChanges();
+    router.initialNavigation();
+    tick();
+    root.detectChanges();
+  }));
+
+  afterEach(() => {
+    document.querySelector('link[rel="canonical"]')?.remove();
+    document.querySelector('meta[name="robots"]')?.remove();
+  });
+
+  it('removes canonical on unknown path then restores href on /hoy', fakeAsync(() => {
+    // Step 1: navigate to an unknown path—NotFoundComponent removes canonical.
+    router.navigateByUrl('/no-existe');
+    tick();
+    expect(document.querySelector('link[rel="canonical"]')).toBeNull();
+
+    // Step 2: navigate to /hoy—SeoService.updateForUrl('/hoy') fires and
+    // recreates <link rel="canonical" href="https://app-tarifa-luz-front.vercel.app/hoy">.
+    router.navigateByUrl('/hoy');
+    tick();
+    const canonical = document.querySelector<HTMLLinkElement>('link[rel="canonical"]');
+    expect(canonical).not.toBeNull();
+    expect(canonical?.getAttribute('href')).toBe('https://app-tarifa-luz-front.vercel.app/hoy');
+  }));
+});
+
+describe('NotFoundComponent — canonical link', () => {
+  let fix: ComponentFixture<NotFoundComponent>;
+
+  beforeEach(async () => {
+    // Plant a canonical link so the component has a real element to remove.
+    // (The Karma test document does not load src/index.html, so we inject one.)
+    const planted = document.createElement('link');
+    planted.setAttribute('rel', 'canonical');
+    planted.setAttribute('href', 'https://app-tarifa-luz-front.vercel.app/hoy');
+    document.head.appendChild(planted);
+
+    await TestBed.configureTestingModule({
+      imports: [RouterTestingModule],
+      declarations: [NotFoundComponent],
+      providers: [
+        Title,
+        Meta,
+        { provide: DOCUMENT, useValue: document },
+      ],
+    }).compileComponents();
+
+    fix = TestBed.createComponent(NotFoundComponent);
+    fix.detectChanges(); // triggers ngOnInit → apply404Seo()
+  });
+
+  afterEach(() => {
+    fix.destroy();
+    // Safety-net cleanup in case the component failed to remove these.
+    document.querySelector('link[rel="canonical"]')?.remove();
+    document.querySelector('meta[name="robots"]')?.remove();
+  });
+
+  it('removes the canonical link element from the document head so the 404 page has no empty canonical', () => {
+    // After apply404Seo() the <link rel="canonical"> must be gone entirely.
+    // An element with a missing/empty href attribute is NOT acceptable because
+    // prerender serialises the DOM as-is, producing invalid markup in 404.html.
+    expect(document.querySelector('link[rel="canonical"]')).toBeNull();
+  });
+});

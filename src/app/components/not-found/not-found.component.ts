@@ -28,8 +28,10 @@ export class NotFoundComponent implements OnInit, OnDestroy {
   private apply404Seo(): void {
     this.title.setTitle('Página no encontrada | Tarifa Luz Hora');
     this.meta.updateTag({ name: 'robots', content: 'noindex' });
-    // Clear canonical — 404 pages must not point to any real URL.
+    // Remove the canonical link element entirely — 404 pages must not emit any
+    // canonical URL (not even an empty href), because the prerender serialises
+    // the DOM as-is and an empty <link rel="canonical"> confuses search engines.
     const canonical = this.doc.querySelector<HTMLLinkElement>('link[rel="canonical"]');
-    if (canonical) canonical.removeAttribute('href');
+    if (canonical) canonical.parentNode?.removeChild(canonical);
   }
 }

@@ -81,3 +81,19 @@ test('rewrites do not contain a /(.*) catch-all — unknown paths must reach the
     '/(.*) catch-all rewrite must not exist; removing it lets Vercel serve 404.html with status 404 for unknown paths'
   );
 });
+
+test('framework is null — disables Vercel Angular preset SPA fallback so unknown paths return real 404', () => {
+  // The Angular framework preset auto-adds a SPA fallback that serves index.html
+  // for every unmatched path (including missing hashed assets), defeating 404.html.
+  // Setting "framework": null opts out of the preset while keeping our explicit
+  // buildCommand, outputDirectory, rewrites, redirects and headers intact.
+  assert.ok(
+    Object.prototype.hasOwnProperty.call(config, 'framework'),
+    'vercel.json must have an explicit "framework" key (not rely on auto-detection)'
+  );
+  assert.strictEqual(
+    config.framework,
+    null,
+    '"framework" must be null to disable the Angular preset SPA fallback'
+  );
+});
