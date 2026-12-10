@@ -8,7 +8,14 @@ type Range = 'semana' | 'mes' | 'anio';
 @Component({
   selector: 'app-historico',
   templateUrl: './historico.component.html',
-  styleUrls: ['./historico.component.css']
+  styleUrls: ['./historico.component.css'],
+  // ngSkipHydration: two incompatibilities with Angular 16 DOM reconciliation:
+  // 1. showTooltipAtPoint() calls document.querySelector('.chart-area') directly
+  //    (~line 274) — raw DOM access bypasses Angular's hydration bookkeeping and
+  //    produces NG0500 node-not-found errors when the client tries to reconcile.
+  // 2. The insight card uses [innerHTML]="insightSummary().text" (~line 85 of the
+  //    template) — Angular 16 hydration cannot reconcile innerHTML-bound content.
+  host: { ngSkipHydration: 'true' },
 })
 export class HistoricoComponent implements OnInit {
   range: Range = 'semana';

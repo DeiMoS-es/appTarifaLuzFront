@@ -100,6 +100,37 @@ When `DEPLOY_URL` is unset, all smoke tests are skipped — `pnpm test:deploy` e
 
 `PreciosComponent`, `HistoricoComponent` and `TodayPriceComponent` inject `PLATFORM_ID` and call `isPlatformBrowser()` before making any HTTP request or scheduling timers. On the server (prerender), those calls are skipped and the component renders its static loading shell.
 
+### Client-side hydration
+
+Angular 16's `provideClientHydration()` is registered in `AppModule` so the browser can reuse the prerendered DOM nodes instead of discarding and re-rendering them from scratch. This is expected to eliminate the DOM-discard render delay on `/hoy` and `/manana` (pending T6 measurement).
+
+`HistoricoComponent` opts out via `host: { ngSkipHydration: 'true' }` because of two incompatibilities with Angular 16 DOM reconciliation:
+- `showTooltipAtPoint()` calls `document.querySelector('.chart-area')` directly — raw DOM access bypasses Angular's hydration bookkeeping and produces NG0500 errors.
+- The insight card uses `[innerHTML]` binding — Angular 16 hydration cannot reconcile innerHTML-bound content.
+
+### Google Tag Manager — first-interaction loading
+
+GTM (container `GTM-WQ85NK9F`) is **not** loaded inline or after `window.load`. It is loaded only on the first user interaction — whichever of these events fires first:
+
+| Event | Description |
+|---|---|
+| `pointerdown` | Mouse button press or touch start |
+| `keydown` | First keystroke |
+| `touchstart` | Touch screen |
+| `scroll` | Page scroll |
+
+All listeners are registered with `passive: true, once: true`. After the first event fires, all four listeners are removed and the GTM script is injected exactly once. There is **no timeout fallback**: if the user never interacts, GTM never loads.
+
+This loading strategy is implemented in `GtmService` (`src/app/services/gtm.service.ts`) and triggered from `AppComponent`. On the server (SSR / prerender), `GtmService.init()` is a no-op (platform guard). The noscript fallback iframe is kept in `index.html` for no-JS environments.
+
+> **Note:** `window.dataLayer` is `undefined` until the first user interaction. Any code that pushes to it before GTM loads must guard with `window.dataLayer = window.dataLayer || []`.
+
+The prerendered HTML for `/hoy`, `/manana`, `/historico`, and `404.html` contains **no GTM script loading tag** — the noscript iframe is the only GTM-related element, and it only activates when JavaScript is unavailable.
+
+### Zone.js event coalescing
+
+Angular is bootstrapped with `ngZoneEventCoalescing: true` and `ngZoneRunCoalescing: true` (see `src/main.ts`). These options batch change-detection cycles triggered by multiple synchronous events, reducing main-thread work from event handlers.
+
 ### Vercel deploy configuration (`vercel.json`)
 
 The `vercel.json` at the repo root sets:

@@ -13,6 +13,7 @@ import { BottomNavigationComponent } from './components/shared/bottom-navigation
 import { HeaderComponent } from './components/shared/header/header.component';
 import { PreciosService } from './services/precios.service';
 import { SeoService } from './services/seo.service';
+import { GtmService } from './services/gtm.service';
 import { Title, Meta } from '@angular/platform-browser';
 import { DOCUMENT } from '@angular/common';
 
@@ -33,7 +34,9 @@ describe('AppComponent', () => {
       Meta,
       { provide: DOCUMENT, useValue: document },
       // Stub — SEO behavior is verified in seo.service.spec.ts
-      { provide: SeoService, useValue: { } },
+      { provide: SeoService, useValue: {} },
+      // Stub — GTM behaviour is verified in gtm.service.spec.ts
+      { provide: GtmService, useValue: { init: () => {} } },
     {
       provide: PreciosService,
       useFactory: () => ({ getPrecios: getPrecios = jasmine.createSpy('getPrecios').and.returnValue(NEVER) })

@@ -235,7 +235,9 @@ describe('NotFoundComponent — canonical link', () => {
   });
 
   afterEach(() => {
-    fix.destroy();
+    // R3-002: null-guard so cleanup always runs even if beforeEach failed
+    // before fix was assigned (e.g. compileComponents() threw).
+    fix?.destroy();
     // Safety-net cleanup in case the component failed to remove these.
     document.querySelector('link[rel="canonical"]')?.remove();
     document.querySelector('meta[name="robots"]')?.remove();
