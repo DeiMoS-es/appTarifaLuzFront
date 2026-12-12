@@ -16,6 +16,9 @@ import { SeoService } from './services/seo.service';
 import { Title, Meta } from '@angular/platform-browser';
 import { DOCUMENT } from '@angular/common';
 
+import { ZoneSelectorComponent } from './components/shared/zone-selector/zone-selector.component';
+import { ZONE_STORAGE } from './services/zone.service';
+
 describe('AppComponent', () => {
   let getPrecios: jasmine.Spy;
 
@@ -25,10 +28,12 @@ describe('AppComponent', () => {
       FormsModule,
       RouterTestingModule.withRoutes(routes, { bindToComponentInputs: true }),
       HeaderComponent,
-      BottomNavigationComponent
+      BottomNavigationComponent,
+      ZoneSelectorComponent
     ],
     declarations: [AppComponent, PreciosComponent, NotFoundComponent],
     providers: [
+      { provide: ZONE_STORAGE, useValue: null },
       Title,
       Meta,
       { provide: DOCUMENT, useValue: document },
@@ -98,7 +103,8 @@ describe('AppComponent', () => {
     expect(links.map(link => link.getAttribute('href'))).toEqual(['/hoy', '/manana', '/historico']);
     expect(links[0].getAttribute('aria-current')).toBe('page');
     expect(links[2].getAttribute('aria-label')).toBe('Ir al historial');
-    expect(compiled.querySelectorAll('app-icon svg[aria-hidden="true"]')).toHaveSize(6);
+    // 6 header/nav icons + the zone chip's pin and chevron, all decorative.
+    expect(compiled.querySelectorAll('app-icon svg[aria-hidden="true"]')).toHaveSize(8);
   });
 
   it('reuses one price component without stale content or repeated initial loads', async () => {

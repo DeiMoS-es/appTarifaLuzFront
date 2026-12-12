@@ -1,7 +1,9 @@
-import { Component, Inject, OnInit, PLATFORM_ID } from '@angular/core';
+import { Component, Inject, OnDestroy, OnInit, Optional, PLATFORM_ID } from '@angular/core';
 import { isPlatformBrowser } from '@angular/common';
 import { HistoricoService } from 'src/app/services/historico.service';
 import { PrecioDiario, PriceZone } from 'src/app/interfaces/data';
+import { ZoneService } from 'src/app/services/zone.service';
+import { Subscription } from 'rxjs';
 
 type Range = 'semana' | 'mes' | 'anio';
 
@@ -17,11 +19,14 @@ type Range = 'semana' | 'mes' | 'anio';
   //    template) — Angular 16 hydration cannot reconcile innerHTML-bound content.
   host: { ngSkipHydration: 'true' },
 })
-export class HistoricoComponent implements OnInit {
+export class HistoricoComponent implements OnInit, OnDestroy {
   range: Range = 'semana';
-  selectedZone: PriceZone = 'peninsular';
-  readonly zones: PriceZone[] = ['peninsular', 'canarias', 'baleares', 'ceuta', 'melilla'];
+  selectedZone: PriceZone;
   loading = false;
+  /** Reloading for a new zone: the previous data stays visible, dimmed, until the new data arrives. */
+  refreshing = false;
+  private loadSubscription?: Subscription;
+  private readonly zoneStore: ZoneService;
   error: string | null = null;
   values: PrecioDiario[] = [];
 
@@ -52,8 +57,16 @@ export class HistoricoComponent implements OnInit {
 
   constructor(
     private historicoService: HistoricoService,
-    @Inject(PLATFORM_ID) private platformId: object
-  ) {}
+    @Inject(PLATFORM_ID) private platformId: object,
+    @Optional() zoneService?: ZoneService
+  ) {
+    this.zoneStore = zoneService ?? new ZoneService(platformId, null);
+    this.selectedZone = this.zoneStore.current;
+  }
+
+  ngOnDestroy(): void {
+    this.loadSubscription?.unsubscribe();
+  }
 
   ngOnInit(): void {
     if (!isPlatformBrowser(this.platformId)) return;
@@ -69,18 +82,25 @@ export class HistoricoComponent implements OnInit {
   changeZone(zone: PriceZone): void {
     if (this.selectedZone === zone) return;
     this.selectedZone = zone;
-    this.load(this.range);
+    this.zoneStore.set(zone);
+    this.load(this.range, true);
   }
 
-  private load(range: Range) {
-    this.loading = true;
+  private load(range: Range, keepCurrent = false) {
+    this.loadSubscription?.unsubscribe();
+    if (keepCurrent && !this.loading && !this.error && this.values.length > 0) {
+      this.refreshing = true;
+    } else {
+      this.refreshing = false;
+      this.loading = true;
+      this.values = [];
+    }
     this.error = null;
-    this.values = [];
     const obs = range === 'semana' ? this.historicoService.getSemana(this.selectedZone)
       : range === 'mes' ? this.historicoService.getMes(this.selectedZone)
       : this.historicoService.getAnio(this.selectedZone);
 
-    obs.subscribe({
+    this.loadSubscription = obs.subscribe({
       next: resp => {
         try {
           this.values = resp.values || [];
@@ -106,11 +126,13 @@ export class HistoricoComponent implements OnInit {
           this.error = 'Error procesando datos históricos';
         } finally {
           this.loading = false;
+          this.refreshing = false;
         }
       },
       error: err => {
         this.error = err?.message || 'No se pudieron cargar los datos históricos';
         this.loading = false;
+        this.refreshing = false;
       }
     });
   }

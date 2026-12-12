@@ -15,6 +15,8 @@ import { TomorrowUnavailableComponent } from './components/energia/precios/tomor
 import { HistoricoComponent } from './components/energia/historico.component';
 import { NotFoundComponent } from './components/not-found/not-found.component';
 
+import { ZoneSelectorComponent } from './components/shared/zone-selector/zone-selector.component';
+
 @NgModule({
   declarations: [
     AppComponent,
@@ -33,7 +35,8 @@ import { NotFoundComponent } from './components/not-found/not-found.component';
     TomorrowPriceComponent,
     TomorrowUnavailableComponent,
     HeaderComponent,
-    BottomNavigationComponent
+    BottomNavigationComponent,
+    ZoneSelectorComponent
   ],
   providers: [provideClientHydration()],
   bootstrap: [AppComponent]

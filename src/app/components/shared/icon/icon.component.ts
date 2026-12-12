@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, Input } from '@angular/core';
 import { CommonModule } from '@angular/common';
 
-export type IconName = 'zap' | 'settings' | 'user' | 'calendar-days' | 'calendar-clock' | 'history';
+export type IconName = 'zap' | 'settings' | 'user' | 'calendar-days' | 'calendar-clock' | 'history' | 'map-pin' | 'chevron-down';
 
 @Component({
   selector: 'app-icon',
@@ -28,6 +28,11 @@ export type IconName = 'zap' | 'settings' | 'user' | 'calendar-days' | 'calendar
           <path d="M16 14v2.2l1.6 1M16 2v3m5 2.338V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h2.338M3 9h5.859M8 2v3"/>
           <circle cx="16" cy="16" r="6"/>
         </ng-container>
+        <ng-container *ngSwitchCase="'map-pin'">
+          <path d="M20 10c0 4.993-5.539 10.193-7.399 11.799a1 1 0 0 1-1.202 0C9.539 20.193 4 14.993 4 10a8 8 0 0 1 16 0"/>
+          <circle cx="12" cy="10" r="3"/>
+        </ng-container>
+        <path *ngSwitchCase="'chevron-down'" d="m6 9 6 6 6-6"/>
         <ng-container *ngSwitchCase="'history'">
           <path d="M3 12a9 9 0 1 0 9-9a9.75 9.75 0 0 0-6.74 2.74L3 8"/>
           <path d="M3 3v5h5m4-1v5l4 2"/>
