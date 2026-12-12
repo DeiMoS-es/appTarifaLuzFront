@@ -1,26 +1,24 @@
 <main class="days" aria-label="Precios de la electricidad">
-  <div class="zone-selector">
-    <label for="price-zone">Zona</label>
-    <select id="price-zone" (change)="changeZone($any($event.target).value)">
-      <option *ngFor="let zone of zones" [value]="zone" [selected]="zone === selectedZone">{{ zone === 'peninsular' ? 'Península' : zone === 'canarias' ? 'Canarias' : zone === 'baleares' ? 'Baleares' : zone === 'ceuta' ? 'Ceuta' : 'Melilla' }}</option>
-    </select>
-  </div>
-
   <section *ngIf="selectedDay === 'today'" class="day" [class.today-available]="todayDay.state === 'available'" data-day="today" aria-labelledby="today-title">
+    <app-zone-selector class="page-zone" controlId="price-zone" [zone]="selectedZone" (zoneChange)="changeZone($event)"></app-zone-selector>
     <h1 class="page-heading">Precio de la luz hoy por horas</h1>
     <p class="page-intro">Consulta el precio de la electricidad de hoy para cada hora del día en la tarifa regulada PVPC (2.0TD), con datos oficiales de Red Eléctrica. Elige tu zona (Península, Canarias, Baleares, Ceuta o Melilla), descubre las horas más baratas y más caras, y organiza el uso de tus electrodomésticos para ahorrar en la factura.</p>
+    <div class="day-body" data-day-body [class.is-refreshing]="refreshing.today" [attr.aria-busy]="refreshing.today ? 'true' : null">
     <ng-container *ngIf="availableResult(todayDay) as result; else todayState">
       <h2 id="today-title" class="sr-only">Hoy</h2>
       <p class="sr-only">{{ result.resolvedDate }}</p>
-      <app-today-price [result]="result"></app-today-price>
+      <app-today-price [result]="result" [zoneLabel]="selectedZoneLabel"></app-today-price>
     </ng-container>
     <ng-template #todayState>
       <ng-container *ngTemplateOutlet="dayContent; context: { day: todayDay, title: 'Hoy', id: 'today-title' }"></ng-container>
     </ng-template>
+    </div>
   </section>
   <section *ngIf="selectedDay === 'tomorrow'" class="day" [class.tomorrow-designed]="tomorrowDay.state === 'available' || tomorrowDay.state === 'unavailable'" data-day="tomorrow" aria-labelledby="tomorrow-title">
+    <app-zone-selector class="page-zone" controlId="price-zone" [zone]="selectedZone" (zoneChange)="changeZone($event)"></app-zone-selector>
     <h1 class="page-heading">Precio de la luz mañana por horas</h1>
     <p class="page-intro">Red Eléctrica publica cada tarde, normalmente a partir de las 20:15, los precios de la tarifa PVPC (2.0TD) del día siguiente. Aquí los verás hora a hora en cuanto estén disponibles, para que planifiques con antelación cuándo poner el lavavajillas, la lavadora o cargar el coche eléctrico.</p>
+    <div class="day-body" data-day-body [class.is-refreshing]="refreshing.tomorrow" [attr.aria-busy]="refreshing.tomorrow ? 'true' : null">
     <ng-container *ngIf="availableResult(tomorrowDay) as result; else tomorrowState">
       <h2 id="tomorrow-title" class="sr-only">Mañana</h2>
       <app-tomorrow-price [result]="result" [todayResult]="availableResult(todayDay)"></app-tomorrow-price>
@@ -29,6 +27,7 @@
       <app-tomorrow-unavailable *ngIf="unavailableResult(tomorrowDay) as result; else tomorrowOther" [result]="result" (retryRequested)="retry('tomorrow')"></app-tomorrow-unavailable>
       <ng-template #tomorrowOther><ng-container *ngTemplateOutlet="dayContent; context: { day: tomorrowDay, title: 'Mañana', id: 'tomorrow-title' }"></ng-container></ng-template>
     </ng-template>
+    </div>
   </section>
 </main>
 

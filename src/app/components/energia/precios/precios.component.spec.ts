@@ -16,6 +16,8 @@ import { PreciosComponent } from './precios.component';
 import { TodayPriceComponent } from './today-price.component';
 import { TomorrowPriceComponent } from './tomorrow-price.component';
 import { TomorrowUnavailableComponent } from './tomorrow-unavailable.component';
+import { ZoneSelectorComponent } from 'src/app/components/shared/zone-selector/zone-selector.component';
+import { ZONE_STORAGE, ZoneService } from 'src/app/services/zone.service';
 
 describe('PreciosComponent', () => {
   let component: PreciosComponent;
@@ -242,6 +244,16 @@ describe('PreciosComponent', () => {
     expect(component.tomorrowDay.result).toBe(unavailableTomorrow);
   });
 
+  it('starts with the zone remembered by ZoneService', () => {
+    const zones = new ZoneService('browser' as unknown as object, null);
+    zones.set('melilla');
+    const remembered = new PreciosComponent({ getPrecios } as unknown as PreciosService, 'browser' as unknown as object, undefined, zones);
+    remembered.ngOnInit();
+    expect(remembered.selectedZone).toBe('melilla');
+    expect(getPrecios.calls.allArgs()).toEqual([['today', 'melilla'], ['tomorrow', 'melilla']]);
+    remembered.ngOnDestroy();
+  });
+
   describe('platform guard', () => {
     it('does NOT call getPrecios when platform is server', () => {
       const serverComp = new PreciosComponent(
@@ -267,9 +279,9 @@ describe('PreciosComponent', () => {
 
     beforeEach(async () => {
       await TestBed.configureTestingModule({
-        imports: [CommonModule, TodayPriceComponent, TomorrowPriceComponent, TomorrowUnavailableComponent],
+        imports: [CommonModule, TodayPriceComponent, TomorrowPriceComponent, TomorrowUnavailableComponent, ZoneSelectorComponent],
         declarations: [PreciosComponent],
-        providers: [{ provide: PreciosService, useValue: { getPrecios } }],
+        providers: [{ provide: PreciosService, useValue: { getPrecios } }, { provide: ZONE_STORAGE, useValue: null }],
         schemas: [NO_ERRORS_SCHEMA]
       }).compileComponents();
       fixture = TestBed.createComponent(PreciosComponent);
@@ -427,9 +439,9 @@ describe('PreciosComponent', () => {
 
     beforeEach(async () => {
       await TestBed.configureTestingModule({
-        imports: [CommonModule, TodayPriceComponent, TomorrowPriceComponent, TomorrowUnavailableComponent],
+        imports: [CommonModule, TodayPriceComponent, TomorrowPriceComponent, TomorrowUnavailableComponent, ZoneSelectorComponent],
         declarations: [PreciosComponent],
-        providers: [{ provide: PreciosService, useValue: { getPrecios } }],
+        providers: [{ provide: PreciosService, useValue: { getPrecios } }, { provide: ZONE_STORAGE, useValue: null }],
         schemas: [NO_ERRORS_SCHEMA]
       }).compileComponents();
       zoneFixture = TestBed.createComponent(PreciosComponent);
@@ -451,6 +463,51 @@ describe('PreciosComponent', () => {
       const select = zoneFixture.nativeElement.querySelector('#price-zone');
       expect(label).not.toBeNull();
       expect(select).not.toBeNull();
+    });
+
+    it('renders the zone chip before the page heading, with no separate settings row', () => {
+      const section: HTMLElement = zoneFixture.nativeElement.querySelector('section[data-day="today"]');
+      const chip = section.querySelector('app-zone-selector');
+      const heading = section.querySelector('h1');
+      expect(chip).not.toBeNull();
+      expect(chip!.nextElementSibling).toBe(heading);
+      expect(zoneFixture.nativeElement.querySelector('.zone-selector')).toBeNull();
+    });
+
+    it('keeps the current prices visible and dimmed while a new zone loads, then swaps them in', () => {
+      requests.today[0].next(availableToday);
+      zoneFixture.detectChanges();
+
+      component.changeZone('canarias');
+      zoneFixture.detectChanges();
+
+      const body: HTMLElement = zoneFixture.nativeElement.querySelector('section[data-day="today"] [data-day-body]');
+      expect(component.todayDay.state).toBe('available');
+      expect(body.classList).toContain('is-refreshing');
+      expect(body.getAttribute('aria-busy')).toBe('true');
+      expect(zoneFixture.nativeElement.querySelector('app-today-price')).not.toBeNull();
+
+      requests.today[1].next({ ...availableToday, values: [{ ...availableToday.values[0], valueEurMWh: 50 }] });
+      zoneFixture.detectChanges();
+
+      expect(body.classList).not.toContain('is-refreshing');
+      expect(body.getAttribute('aria-busy')).toBeNull();
+      expect(component.availableResult(component.todayDay)!.values[0].valueEurMWh).toBe(50);
+    });
+
+    it('shows the active zone next to "Precio actual"', () => {
+      requests.today[0].next(availableToday);
+      zoneFixture.detectChanges();
+      component.changeZone('baleares');
+      requests.today[1].next(availableToday);
+      zoneFixture.detectChanges();
+      const zone = zoneFixture.nativeElement.querySelector('[data-current-zone]');
+      expect(zone.textContent).toContain('Baleares');
+    });
+
+    it('remembers the chosen zone through the shared ZoneService', () => {
+      component.changeZone('ceuta');
+      expect(TestBed.inject(ZoneService).current).toBe('ceuta');
     });
 
     it('defaults to peninsular zone', () => {
@@ -475,9 +532,9 @@ describe('PreciosComponent', () => {
 
     beforeEach(async () => {
       await TestBed.configureTestingModule({
-        imports: [CommonModule, TodayPriceComponent, TomorrowPriceComponent, TomorrowUnavailableComponent],
+        imports: [CommonModule, TodayPriceComponent, TomorrowPriceComponent, TomorrowUnavailableComponent, ZoneSelectorComponent],
         declarations: [PreciosComponent],
-        providers: [{ provide: PreciosService, useValue: { getPrecios } }],
+        providers: [{ provide: PreciosService, useValue: { getPrecios } }, { provide: ZONE_STORAGE, useValue: null }],
         schemas: [NO_ERRORS_SCHEMA]
       }).compileComponents();
       seoFixture = TestBed.createComponent(PreciosComponent);

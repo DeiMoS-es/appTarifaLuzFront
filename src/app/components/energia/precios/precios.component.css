@@ -13,23 +13,23 @@
   line-height: 1.6;
 }
 
-.zone-selector {
-  display: flex;
-  align-items: center;
-  justify-content: flex-end;
-  gap: 0.75rem;
-  margin: 0 0 1rem;
-  font-weight: 600;
-  color: #0b4a8b;
+.page-zone {
+  margin: 0 0 0.5rem;
 }
 
-.zone-selector select {
-  border: 1px solid rgba(11, 74, 139, 0.2);
-  border-radius: 0.5rem;
-  background: white;
-  color: #0b4a8b;
-  padding: 0.55rem 0.8rem;
-  font: inherit;
+.day-body {
+  transition: opacity 0.2s ease;
+}
+
+.day-body.is-refreshing {
+  opacity: 0.45;
+  pointer-events: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .day-body {
+    transition: none;
+  }
 }
 
 .days {

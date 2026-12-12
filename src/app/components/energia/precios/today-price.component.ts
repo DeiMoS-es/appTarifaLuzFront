@@ -14,7 +14,7 @@ import { buildTodayPriceViewModel, TodayPriceViewModel } from './today-price';
   template: `
     <div class="grid gap-5" *ngIf="view">
       <article class="overflow-hidden rounded-[18px] border border-slate-100 bg-white px-6 py-7 shadow-[0_8px_24px_rgba(15,23,42,0.07)]" data-today-hero aria-labelledby="current-price-title">
-        <p id="current-price-title" class="m-0 text-sm font-semibold uppercase tracking-[0.14em] text-slate-700"><span class="mr-2 text-sky-500" aria-hidden="true">✓</span>Precio actual</p>
+        <p id="current-price-title" class="m-0 text-sm font-semibold uppercase tracking-[0.14em] text-slate-700"><span class="mr-2 text-sky-500" aria-hidden="true">✓</span>Precio actual<span *ngIf="zoneLabel" class="ml-1 font-medium normal-case tracking-normal text-slate-600" data-current-zone>· {{ zoneLabel }}</span></p>
         <p class="my-5 text-[3.2rem] font-extrabold leading-none tracking-tight text-slate-950" *ngIf="view.currentPrice; else noCurrent">{{ view.currentPrice }} <span class="text-lg font-medium text-slate-700">€/kWh</span></p>
         <ng-template #noCurrent><p class="my-5 text-2xl font-bold text-slate-800">No disponible</p></ng-template>
         <p class="m-0 inline-flex rounded-full bg-sky-100 px-4 py-2 text-sm font-semibold text-sky-700"><span class="mr-2" aria-hidden="true">●</span>{{ view.badge }}</p>
@@ -51,6 +51,8 @@ import { buildTodayPriceViewModel, TodayPriceViewModel } from './today-price';
 })
 export class TodayPriceComponent implements OnInit, OnChanges, OnDestroy {
   @Input({ required: true }) result!: AvailableResult;
+  /** Active price zone shown next to "Precio actual" so the context stays clear while scrolling. */
+  @Input() zoneLabel: string | null = null;
   view!: TodayPriceViewModel;
   private timer?: number;
 

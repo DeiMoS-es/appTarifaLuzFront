@@ -4,6 +4,8 @@ import { NO_ERRORS_SCHEMA, PLATFORM_ID } from '@angular/core';
 import { HistoricoComponent } from './historico.component';
 import { HistoricoService } from 'src/app/services/historico.service';
 import { HistoricoResponse, PriceZone } from 'src/app/interfaces/data';
+import { ZoneSelectorComponent } from 'src/app/components/shared/zone-selector/zone-selector.component';
+import { ZONE_STORAGE, ZoneService } from 'src/app/services/zone.service';
 
 const emptyResponse: HistoricoResponse = { range: 'semana', values: [] };
 
@@ -66,10 +68,12 @@ describe('HistoricoComponent – TestBed (browser env)', () => {
     spies = makeSpies();
 
     await TestBed.configureTestingModule({
+      imports: [ZoneSelectorComponent],
       declarations: [HistoricoComponent],
       providers: [
         { provide: HistoricoService, useValue: makeHistoricoService(spies) },
         { provide: PLATFORM_ID, useValue: 'browser' },
+        { provide: ZONE_STORAGE, useValue: null },
       ],
       schemas: [NO_ERRORS_SCHEMA],
     }).compileComponents();
@@ -89,6 +93,31 @@ describe('HistoricoComponent – TestBed (browser env)', () => {
     const select = fixture.nativeElement.querySelector('#historico-zone');
     expect(label).not.toBeNull();
     expect(select).not.toBeNull();
+  });
+
+  it('keeps the current history visible and dimmed while a new zone loads, then swaps it in', () => {
+    const week: HistoricoResponse = { range: 'semana', values: [{ fecha: '2026-08-20', media: 0.1, minimo: 0.05, maximo: 0.2 }] };
+    (component as any).values = week.values;
+    (component as any).loading = false;
+    fixture.detectChanges();
+
+    const next = new Subject<HistoricoResponse>();
+    spies.getSemana.and.returnValue(next.asObservable());
+    component.changeZone('canarias');
+    fixture.detectChanges();
+
+    const content: HTMLElement = fixture.nativeElement.querySelector('.content');
+    expect(spies.getSemana).toHaveBeenCalledWith('canarias');
+    expect(content).not.toBeNull();
+    expect(content.classList).toContain('is-refreshing');
+    expect(content.getAttribute('aria-busy')).toBe('true');
+    expect(fixture.nativeElement.querySelector('.loading')).toBeNull();
+
+    next.next(week);
+    fixture.detectChanges();
+    expect(component.refreshing).toBeFalse();
+    expect(fixture.nativeElement.querySelector('.content').classList).not.toContain('is-refreshing');
+    expect(TestBed.inject(ZoneService).current).toBe('canarias');
   });
 
   it('renders the SEO h1 and intro paragraph regardless of load state', () => {

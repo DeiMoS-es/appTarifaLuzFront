@@ -5,6 +5,7 @@ import { PreciosService } from 'src/app/services/precios.service';
 import { AvailableResult, DayPriceResult, DaySelector, FailureResult, PriceZone, UnavailableResult } from 'src/app/interfaces/data';
 import { Subscription } from 'rxjs';
 import { buildPriceChartPoints, PriceChartPoint } from './price-chart';
+import { ZoneService, zoneLabel } from 'src/app/services/zone.service';
 
 type LoadedDayViewModel = {
   [State in DayPriceResult['state']]: {
@@ -34,8 +35,9 @@ interface PriceSummary {
 })
 export class PreciosComponent implements OnInit, OnDestroy {
   @Input() selectedDay: DaySelector = 'today';
-  selectedZone: PriceZone = 'peninsular';
-  readonly zones: PriceZone[] = ['peninsular', 'canarias', 'baleares', 'ceuta', 'melilla'];
+  selectedZone: PriceZone;
+  /** Days being reloaded for a new zone: the previous data stays visible, dimmed, until the new data arrives. */
+  readonly refreshing: Record<DaySelector, boolean> = { today: false, tomorrow: false };
   todayDay: DayViewModel = this.loadingDay('today');
   tomorrowDay: DayViewModel = this.loadingDay('tomorrow');
   private readonly daySubscriptions: Partial<Record<DaySelector, Subscription>> = {};
@@ -44,8 +46,18 @@ export class PreciosComponent implements OnInit, OnDestroy {
   constructor(
     private preciosService: PreciosService,
     @Inject(PLATFORM_ID) private platformId: object,
-    @Optional() private route?: ActivatedRoute
-  ) {}
+    @Optional() private route?: ActivatedRoute,
+    @Optional() zoneService?: ZoneService
+  ) {
+    this.zoneStore = zoneService ?? new ZoneService(platformId, null);
+    this.selectedZone = this.zoneStore.current;
+  }
+
+  private readonly zoneStore: ZoneService;
+
+  get selectedZoneLabel(): string {
+    return zoneLabel(this.selectedZone);
+  }
 
   ngOnInit() {
     this.routeParamSubscription = this.route?.paramMap.subscribe(params => {
@@ -64,8 +76,9 @@ export class PreciosComponent implements OnInit, OnDestroy {
   changeZone(zone: PriceZone): void {
     if (this.selectedZone === zone) return;
     this.selectedZone = zone;
-    this.loadDay('today');
-    this.loadDay('tomorrow');
+    this.zoneStore.set(zone);
+    this.loadDay('today', true);
+    this.loadDay('tomorrow', true);
   }
 
   ngOnDestroy(): void {
@@ -74,16 +87,24 @@ export class PreciosComponent implements OnInit, OnDestroy {
     this.routeParamSubscription?.unsubscribe();
   }
 
-  private loadDay(selector: DaySelector): void {
+  private loadDay(selector: DaySelector, keepCurrent = false): void {
     this.daySubscriptions[selector]?.unsubscribe();
-    this.setDay(selector, this.loadingDay(selector));
+    const current = selector === 'today' ? this.todayDay : this.tomorrowDay;
+    if (keepCurrent && current.state !== 'loading') {
+      this.refreshing[selector] = true;
+    } else {
+      this.refreshing[selector] = false;
+      this.setDay(selector, this.loadingDay(selector));
+    }
     this.daySubscriptions[selector] = this.preciosService.getPrecios(selector, this.selectedZone).subscribe({
       next: result => {
         const typedResult = result as unknown as DayPriceResult;
+        this.refreshing[selector] = false;
         this.setDay(selector, this.loadedDay(selector, typedResult));
       },
       error: response => {
         const failure = this.failureFrom(response, selector);
+        this.refreshing[selector] = false;
         this.setDay(selector, this.loadedDay(selector, failure));
       }
     });
