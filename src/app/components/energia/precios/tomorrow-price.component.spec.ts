@@ -3,6 +3,27 @@ import { AvailableResult, UnavailableResult } from '../../../interfaces/data';
 import { TomorrowPriceComponent } from './tomorrow-price.component';
 import { TomorrowUnavailableComponent } from './tomorrow-unavailable.component';
 
+function measureChartLayout(host: HTMLElement): { widths: number[]; gaps: number[]; labelOffsets: number[] } {
+  const bars = Array.from(host.querySelectorAll('.chart-grid .bar')).map(bar => bar.getBoundingClientRect());
+  const widths = bars.map(rect => rect.width);
+  const gaps = bars.slice(1).map((rect, index) => rect.left - bars[index].right);
+  const labelOffsets = (Array.from(host.querySelectorAll('.chart-grid [data-axis-label]')) as HTMLElement[]).map(label => {
+    const bar = label.closest('li')!.querySelector('.bar')!.getBoundingClientRect();
+    const box = label.getBoundingClientRect();
+    return Math.abs((box.left + box.right) / 2 - (bar.left + bar.right) / 2);
+  });
+  return { widths, gaps, labelOffsets };
+}
+
+function expectEvenChartLayout(host: HTMLElement): void {
+  const { widths, gaps, labelOffsets } = measureChartLayout(host);
+  expect(widths.length).toBe(24);
+  expect(Math.max(...widths) - Math.min(...widths)).toBeLessThan(0.5);
+  expect(Math.min(...gaps)).toBeGreaterThanOrEqual(3.5);
+  expect(labelOffsets.length).toBeGreaterThan(0);
+  expect(Math.max(...labelOffsets)).toBeLessThan(1);
+}
+
 describe('Tomorrow presentation components', () => {
   const tomorrow: AvailableResult = {
     selector: 'tomorrow', resolvedDate: '2026-08-22', timeZone: 'Europe/Madrid',
@@ -27,6 +48,26 @@ describe('Tomorrow presentation components', () => {
     expect(element.querySelectorAll('[role="meter"]')).toHaveSize(4);
     expect(element.querySelectorAll('[data-best-hour]')).toHaveSize(3);
     expect(element.querySelector('[aria-label="Gráfico de previsión de precios de mañana"]')).not.toBeNull();
+  });
+
+  it('keeps the 24 forecast chart columns equally wide with a visible gap at mobile width, labels centred on their bar', async () => {
+    await TestBed.configureTestingModule({ imports: [TomorrowPriceComponent] }).compileComponents();
+    const fixture: ComponentFixture<TomorrowPriceComponent> = TestBed.createComponent(TomorrowPriceComponent);
+    const day: AvailableResult = {
+      ...tomorrow, expectedIntervalCount: 24, receivedIntervalCount: 24,
+      values: Array.from({ length: 24 }, (_, hour) => ({
+        startsAt: `2026-08-22T${hour.toString().padStart(2, '0')}:00:00+02:00`,
+        instant: new Date(Date.parse('2026-08-21T22:00:00Z') + hour * 3_600_000).toISOString(),
+        utcOffsetMinutes: 120, valueEurMWh: 10 + hour
+      }))
+    };
+    fixture.nativeElement.style.display = 'block';
+    fixture.nativeElement.style.width = '288px';
+    fixture.componentRef.setInput('result', day);
+    fixture.componentRef.setInput('todayResult', { ...day, selector: 'today' });
+    fixture.detectChanges();
+
+    expectEvenChartLayout(fixture.nativeElement);
   });
 
   it('shows publication status and keeps notification capability honestly disabled', async () => {
