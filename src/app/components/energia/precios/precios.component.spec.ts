@@ -59,13 +59,13 @@ describe('PreciosComponent', () => {
         return request.asObservable();
       }
     );
-    component = new PreciosComponent({ getPrecios } as unknown as PreciosService);
+    component = new PreciosComponent({ getPrecios } as unknown as PreciosService, 'browser' as unknown as object);
   });
 
   it('requests today and tomorrow independently and stores both results', () => {
     component.ngOnInit();
 
-    expect(getPrecios.calls.allArgs()).toEqual([['today'], ['tomorrow']]);
+    expect(getPrecios.calls.allArgs()).toEqual([['today', 'peninsular'], ['tomorrow', 'peninsular']]);
     expect(component.todayDay).toEqual({
       selector: 'today',
       state: 'loading',
@@ -154,9 +154,9 @@ describe('PreciosComponent', () => {
     component.retry('tomorrow');
 
     expect(getPrecios.calls.allArgs()).toEqual([
-      ['today'],
-      ['tomorrow'],
-      ['tomorrow']
+      ['today', 'peninsular'],
+      ['tomorrow', 'peninsular'],
+      ['tomorrow', 'peninsular']
     ]);
     expect(component.todayDay).toBe(preservedToday);
     expect(component.tomorrowDay).toEqual({
@@ -242,6 +242,26 @@ describe('PreciosComponent', () => {
     expect(component.tomorrowDay.result).toBe(unavailableTomorrow);
   });
 
+  describe('platform guard', () => {
+    it('does NOT call getPrecios when platform is server', () => {
+      const serverComp = new PreciosComponent(
+        { getPrecios } as unknown as PreciosService, 'server' as unknown as object
+      );
+      serverComp.ngOnInit();
+      expect(getPrecios).not.toHaveBeenCalled();
+      serverComp.ngOnDestroy();
+    });
+
+    it('calls getPrecios when platform is browser', () => {
+      const browserComp = new PreciosComponent(
+        { getPrecios } as unknown as PreciosService, 'browser' as unknown as object
+      );
+      browserComp.ngOnInit();
+      expect(getPrecios.calls.allArgs()).toEqual([['today', 'peninsular'], ['tomorrow', 'peninsular']]);
+      browserComp.ngOnDestroy();
+    });
+  });
+
   describe('route-selected presentation', () => {
     let fixture: ComponentFixture<PreciosComponent>;
 
@@ -267,7 +287,7 @@ describe('PreciosComponent', () => {
       expect(fixture.nativeElement.textContent).toContain('Hoy');
       expect(fixture.nativeElement.textContent).not.toContain('Mañana');
       expect(fixture.nativeElement.querySelectorAll('[data-day]')).toHaveSize(1);
-      expect(getPrecios.calls.allArgs()).toEqual([['today'], ['tomorrow']]);
+      expect(getPrecios.calls.allArgs()).toEqual([['today', 'peninsular'], ['tomorrow', 'peninsular']]);
     });
 
     it('updates to only Tomorrow when the reused route input changes', () => {
@@ -282,7 +302,7 @@ describe('PreciosComponent', () => {
       expect(tomorrow.querySelector('[data-notify]').disabled).toBeTrue();
       expect(tomorrow.textContent).toContain('no se ha programado ninguna notificación');
       tomorrow.querySelector('[data-retry]').click();
-      expect(getPrecios.calls.mostRecent().args).toEqual(['tomorrow']);
+      expect(getPrecios.calls.mostRecent().args).toEqual(['tomorrow', 'peninsular']);
       expect(component.todayDay.result).toBe(availableToday);
     });
 
@@ -325,7 +345,7 @@ describe('PreciosComponent', () => {
       expect(fixture.nativeElement.textContent).toContain('No se pudieron cargar los precios');
       expect(fixture.nativeElement.querySelector('[data-derived]')).toBeNull();
       fixture.nativeElement.querySelector('[data-day="tomorrow"] button').click();
-      expect(getPrecios.calls.mostRecent().args).toEqual(['tomorrow']);
+      expect(getPrecios.calls.mostRecent().args).toEqual(['tomorrow', 'peninsular']);
     });
 
     it('shows coverage but suppresses every derived output for incomplete data', () => {
@@ -399,6 +419,91 @@ describe('PreciosComponent', () => {
           expect(value).toBeLessThanOrEqual(maximum);
         }
       }
+    });
+  });
+
+  describe('zone selector', () => {
+    let zoneFixture: ComponentFixture<PreciosComponent>;
+
+    beforeEach(async () => {
+      await TestBed.configureTestingModule({
+        imports: [CommonModule, TodayPriceComponent, TomorrowPriceComponent, TomorrowUnavailableComponent],
+        declarations: [PreciosComponent],
+        providers: [{ provide: PreciosService, useValue: { getPrecios } }],
+        schemas: [NO_ERRORS_SCHEMA]
+      }).compileComponents();
+      zoneFixture = TestBed.createComponent(PreciosComponent);
+      component = zoneFixture.componentInstance;
+      zoneFixture.detectChanges();
+    });
+
+    it('shows the zone selector label and control for the today (/hoy) view', () => {
+      const label = zoneFixture.nativeElement.querySelector('label[for="price-zone"]');
+      const select = zoneFixture.nativeElement.querySelector('#price-zone');
+      expect(label).not.toBeNull();
+      expect(select).not.toBeNull();
+    });
+
+    it('shows the zone selector label and control for the tomorrow (/manana) view', () => {
+      zoneFixture.componentRef.setInput('selectedDay', 'tomorrow');
+      zoneFixture.detectChanges();
+      const label = zoneFixture.nativeElement.querySelector('label[for="price-zone"]');
+      const select = zoneFixture.nativeElement.querySelector('#price-zone');
+      expect(label).not.toBeNull();
+      expect(select).not.toBeNull();
+    });
+
+    it('defaults to peninsular zone', () => {
+      expect(component.selectedZone).toBe('peninsular');
+    });
+
+    it('reloads both days with the new zone when changeZone is called', () => {
+      // 2 initial calls from detectChanges (today+tomorrow peninsular)
+      component.changeZone('canarias');
+      expect(getPrecios.calls.allArgs()).toEqual([
+        ['today', 'peninsular'],
+        ['tomorrow', 'peninsular'],
+        ['today', 'canarias'],
+        ['tomorrow', 'canarias']
+      ]);
+      expect(component.selectedZone).toBe('canarias');
+    });
+  });
+
+  describe('SEO headings – h1 and intro paragraph', () => {
+    let seoFixture: ComponentFixture<PreciosComponent>;
+
+    beforeEach(async () => {
+      await TestBed.configureTestingModule({
+        imports: [CommonModule, TodayPriceComponent, TomorrowPriceComponent, TomorrowUnavailableComponent],
+        declarations: [PreciosComponent],
+        providers: [{ provide: PreciosService, useValue: { getPrecios } }],
+        schemas: [NO_ERRORS_SCHEMA]
+      }).compileComponents();
+      seoFixture = TestBed.createComponent(PreciosComponent);
+      seoFixture.detectChanges();
+    });
+
+    it('renders h1 and intro paragraph for hoy while prices are still loading', () => {
+      const el: HTMLElement = seoFixture.nativeElement;
+      const h1 = el.querySelector('h1');
+      expect(h1).not.toBeNull();
+      expect(h1!.textContent!.trim()).toBe('Precio de la luz hoy por horas');
+      const p = el.querySelector('p.page-intro');
+      expect(p).not.toBeNull();
+      expect(p!.textContent!.trim()).toContain('Consulta el precio de la electricidad de hoy');
+    });
+
+    it('renders h1 and intro paragraph for manana while prices are still loading', () => {
+      seoFixture.componentRef.setInput('selectedDay', 'tomorrow');
+      seoFixture.detectChanges();
+      const el: HTMLElement = seoFixture.nativeElement;
+      const h1 = el.querySelector('h1');
+      expect(h1).not.toBeNull();
+      expect(h1!.textContent!.trim()).toBe('Precio de la luz mañana por horas');
+      const p = el.querySelector('p.page-intro');
+      expect(p).not.toBeNull();
+      expect(p!.textContent!.trim()).toContain('Red Eléctrica publica cada tarde');
     });
   });
 });

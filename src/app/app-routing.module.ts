@@ -2,6 +2,7 @@ import { NgModule } from '@angular/core';
 import { RouterModule, Routes, UrlMatcher, UrlSegment } from '@angular/router';
 import { PreciosComponent } from './components/energia/precios/precios.component';
 import { HistoricoComponent } from './components/energia/historico.component';
+import { NotFoundComponent } from './components/not-found/not-found.component';
 import { DaySelector } from './interfaces/data';
 
 export const dayMatcher: UrlMatcher = segments => {
@@ -20,7 +21,8 @@ export const routes: Routes = [
   { path: '', redirectTo: '/hoy', pathMatch: 'full' },
   { path: 'precios', redirectTo: '/hoy', pathMatch: 'full' },
   { matcher: dayMatcher, component: PreciosComponent },
-  { path: 'historico', component: HistoricoComponent }
+  { path: 'historico', component: HistoricoComponent },
+  { path: '**', component: NotFoundComponent },
 ];
 
 @NgModule({

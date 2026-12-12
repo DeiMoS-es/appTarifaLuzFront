@@ -2,21 +2,77 @@
 <html lang="es">
 
 <head>
-  <!-- Google Tag Manager -->
-  <script>(function (w, d, s, l, i) { w[l] = w[l] || []; w[l].push({'gtm.start':
-          new Date().getTime(), event: 'gtm.js'
-      }); var f = d.getElementsByTagName(s)[0],
-        j = d.createElement(s), dl = l != 'dataLayer' ? '&l=' + l : ''; j.async = true; j.src =
-          'https://www.googletagmanager.com/gtm.js?id=' + i + dl; f.parentNode.insertBefore(j, f);
-    })(window, document, 'script', 'dataLayer', 'GTM-WQ85NK9F');</script>
-  <!-- End Google Tag Manager -->
   <meta charset="utf-8">
-  <!-- Etiquetas para SEO relacionadas con el gráfico y la información -->
-  <meta property="og:title" content="Gráfico de Precios de la Luz en España">
-  <meta property="og:description" content="Consulta los precios de la luz por hora en TarifaLuzHora. Conoce los precios máximos y mínimos para la Península, Canarias, Baleares, Ceuta y Melilla.">
-  <meta property="og:image" content="URL_de_la_imagen_relacionada_con_el_grafico.jpg">
-  <meta property="og:url" content="https://app-tarifa-luz-front.vercel.app">
-  <title>Precio de la Electricidad</title>
+  <!-- GTM: minimal inline ES5 loader - independent of Angular bootstrap.
+       Captures landing URL immediately (before any SPA navigation).
+       Defers gtm.js until the first user interaction.
+       No timeout fallback; <noscript> iframe kept in <body>.
+       See README for dataLayer landing keys and required GTM container config. -->
+  <script id="gtm-loader">
+(function(w,d){
+  /* 1. Capture landing URL immediately - before any SPA pushState changes location.
+        Keys pushed to dataLayer:
+          event                  - 'landing' (identifies this push)
+          landing_page_location  - full URL including scheme, host, path and query
+          landing_page_path      - pathname + search (without scheme/host)
+          landing_page_referrer  - document.referrer (empty string for direct visits) */
+  var dl = w.dataLayer = w.dataLayer || [];
+  dl.push({
+    event: 'landing',
+    landing_page_location: w.location.href,
+    landing_page_path: w.location.pathname + w.location.search,
+    landing_page_referrer: d.referrer
+  });
+
+  /* 2. Feature-detect passive event listener support (ES5-safe).
+        Falls back to false (non-capturing) on old browsers that do not
+        support EventListenerOptions. */
+  var passiveSupported = false;
+  try {
+    var probe = Object.defineProperty({}, 'passive', {
+      get: function() { passiveSupported = true; }
+    });
+    w.addEventListener('passive_probe', null, probe);
+    w.removeEventListener('passive_probe', null, probe);
+  } catch(e) {}
+  var listenerOpts = passiveSupported ? { passive: true, once: true } : false;
+
+  /* 3. Load GTM exactly once on the first user interaction.
+        Events: pointerdown, keydown, touchstart, scroll - all passive+once.
+        On first fire: remove all four listeners, then inject gtm.js async. */
+  var EVENTS = ['pointerdown', 'keydown', 'touchstart', 'scroll'];
+
+  function loadGtm() {
+    var i;
+    for (i = 0; i < EVENTS.length; i++) {
+      w.removeEventListener(EVENTS[i], loadGtm, listenerOpts);
+    }
+    (w.dataLayer = w.dataLayer || []).push({
+      'gtm.start': new Date().getTime(),
+      event: 'gtm.js'
+    });
+    var s = d.createElement('script');
+    s.async = true;
+    s.src = 'https://www.googletagmanager.com/gtm.js?id=GTM-WQ85NK9F';
+    var f = d.getElementsByTagName('script')[0];
+    f.parentNode.insertBefore(s, f);
+  }
+
+  for (var i = 0; i < EVENTS.length; i++) {
+    w.addEventListener(EVENTS[i], loadGtm, listenerOpts);
+  }
+}(window, document));
+  </script>
+  <!-- SEO: defaults replaced per route by SeoService (Angular Title/Meta) -->
+  <meta name="description" content="Consulta los precios de la electricidad hora a hora en España. Tarifa PVPC para Península, Canarias, Baleares, Ceuta y Melilla.">
+  <link rel="canonical" href="https://app-tarifa-luz-front.vercel.app/hoy">
+  <meta property="og:type" content="website">
+  <meta property="og:locale" content="es_ES">
+  <meta property="og:title" content="Precio de la Luz Hoy | Tarifa Luz Hora">
+  <meta property="og:description" content="Consulta los precios de la electricidad hora a hora en España. Tarifa PVPC para Península, Canarias, Baleares, Ceuta y Melilla.">
+  <meta property="og:image" content="https://app-tarifa-luz-front.vercel.app/assets/public/images/logo.jpg">
+  <meta property="og:url" content="https://app-tarifa-luz-front.vercel.app/hoy">
+  <title>Precio de la Luz Hoy | Tarifa Luz Hora</title>
   <base href="/">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <link rel="icon" type="image/x-icon" href="favicon.ico">

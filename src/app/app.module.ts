@@ -1,5 +1,5 @@
 import { NgModule } from '@angular/core';
-import { BrowserModule } from '@angular/platform-browser';
+import { BrowserModule, provideClientHydration } from '@angular/platform-browser';
 import { HttpClientModule } from '@angular/common/http';
 import { FormsModule } from '@angular/forms';
 
@@ -13,13 +13,15 @@ import { TodayPriceComponent } from './components/energia/precios/today-price.co
 import { TomorrowPriceComponent } from './components/energia/precios/tomorrow-price.component';
 import { TomorrowUnavailableComponent } from './components/energia/precios/tomorrow-unavailable.component';
 import { HistoricoComponent } from './components/energia/historico.component';
+import { NotFoundComponent } from './components/not-found/not-found.component';
 
 @NgModule({
   declarations: [
     AppComponent,
     PreciosComponent,
     CardsComponent,
-    HistoricoComponent
+    HistoricoComponent,
+    NotFoundComponent,
   ],
   imports: [
     BrowserModule,
@@ -33,7 +35,7 @@ import { HistoricoComponent } from './components/energia/historico.component';
     HeaderComponent,
     BottomNavigationComponent
   ],
-  providers: [],
+  providers: [provideClientHydration()],
   bootstrap: [AppComponent]
 })
 export class AppModule { }

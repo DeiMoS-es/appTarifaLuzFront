@@ -1,3 +1,4 @@
+import { ChangeDetectorRef } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { AvailableResult } from '../../../interfaces/data';
 import { TodayPriceComponent } from './today-price.component';
@@ -47,6 +48,35 @@ describe('TodayPriceComponent', () => {
     ]);
   });
 
+  it('renders a dl[data-today-summary] where every div child contains only dt and dd elements', () => {
+    const dl = fixture.nativeElement.querySelector('dl[data-today-summary]') as HTMLElement;
+    expect(dl).not.toBeNull();
+    for (const child of Array.from(dl.children) as HTMLElement[]) {
+      const tag = child.tagName.toLowerCase();
+      if (tag === 'div') {
+        const invalid = Array.from(child.children).filter(
+          (c) => !['dt', 'dd'].includes((c as HTMLElement).tagName.toLowerCase())
+        );
+        expect(invalid.length).withContext(
+          `div inside dl must contain only dt/dd, found: ${invalid.map((c) => (c as HTMLElement).tagName).join(', ')}`
+        ).toBe(0);
+      } else {
+        expect(['dt', 'dd'].includes(tag)).withContext(
+          `dl direct child must be div, dt, or dd — found <${tag}>`
+        ).toBeTrue();
+      }
+    }
+    // No dt/dd must exist outside the dl
+    const allTerms = Array.from(
+      fixture.nativeElement.querySelectorAll('dt, dd')
+    ) as HTMLElement[];
+    for (const el of allTerms) {
+      expect(dl.contains(el)).withContext(
+        `<${el.tagName.toLowerCase()}> found outside dl[data-today-summary]`
+      ).toBeTrue();
+    }
+  });
+
   it('renders all 24 accessible bars with only four sparse visible hour ticks', () => {
     fixture.componentRef.setInput('result', {
       ...result, expectedIntervalCount: 24, receivedIntervalCount: 24,
@@ -76,5 +106,34 @@ describe('TodayPriceComponent', () => {
     fixture.destroy();
     jasmine.clock().tick(60_000);
     expect(fixture.componentInstance.view).toBe(viewAtDestroy);
+  });
+});
+
+describe('TodayPriceComponent – platform guard', () => {
+  const result: AvailableResult = {
+    selector: 'today', resolvedDate: '2026-08-21', timeZone: 'Europe/Madrid',
+    expectedIntervalCount: 1, receivedIntervalCount: 1, state: 'available',
+    values: [{ startsAt: '2026-08-21T00:00:00+02:00', instant: '2026-08-20T22:00:00Z',
+               utcOffsetMinutes: 120, valueEurMWh: 50 }]
+  };
+
+  it('does NOT schedule a refresh timer when platform is server', () => {
+    const mockCdr = { markForCheck: jasmine.createSpy('markForCheck') } as unknown as ChangeDetectorRef;
+    const serverComp = new TodayPriceComponent(mockCdr, 'server' as unknown as object);
+    serverComp.result = result;
+    serverComp.ngOnInit();
+    // timer property stays undefined when platform is server (no window.setTimeout scheduled)
+    expect((serverComp as any).timer).toBeUndefined();
+    serverComp.ngOnDestroy();
+  });
+
+  it('schedules a refresh timer when platform is browser', () => {
+    const mockCdr = { markForCheck: jasmine.createSpy('markForCheck') } as unknown as ChangeDetectorRef;
+    const browserComp = new TodayPriceComponent(mockCdr, 'browser' as unknown as object);
+    browserComp.result = result;
+    browserComp.ngOnInit();
+    // timer should be set to some numeric ID when platform is browser
+    expect((browserComp as any).timer).toBeDefined();
+    browserComp.ngOnDestroy();
   });
 });

@@ -1,4 +1,5 @@
 import { CommonModule } from '@angular/common';
+import { FormsModule } from '@angular/forms';
 import { By } from '@angular/platform-browser';
 import { TestBed } from '@angular/core/testing';
 import { Router, UrlSegment, UrlSegmentGroup } from '@angular/router';
@@ -7,9 +8,13 @@ import { NEVER } from 'rxjs';
 import { AppComponent } from './app.component';
 import { dayMatcher, routes } from './app-routing.module';
 import { PreciosComponent } from './components/energia/precios/precios.component';
+import { NotFoundComponent } from './components/not-found/not-found.component';
 import { BottomNavigationComponent } from './components/shared/bottom-navigation/bottom-navigation.component';
 import { HeaderComponent } from './components/shared/header/header.component';
 import { PreciosService } from './services/precios.service';
+import { SeoService } from './services/seo.service';
+import { Title, Meta } from '@angular/platform-browser';
+import { DOCUMENT } from '@angular/common';
 
 describe('AppComponent', () => {
   let getPrecios: jasmine.Spy;
@@ -17,12 +22,19 @@ describe('AppComponent', () => {
   beforeEach(() => TestBed.configureTestingModule({
     imports: [
       CommonModule,
+      FormsModule,
       RouterTestingModule.withRoutes(routes, { bindToComponentInputs: true }),
       HeaderComponent,
       BottomNavigationComponent
     ],
-    declarations: [AppComponent, PreciosComponent],
-    providers: [{
+    declarations: [AppComponent, PreciosComponent, NotFoundComponent],
+    providers: [
+      Title,
+      Meta,
+      { provide: DOCUMENT, useValue: document },
+      // Stub — SEO behavior is verified in seo.service.spec.ts
+      { provide: SeoService, useValue: {} },
+    {
       provide: PreciosService,
       useFactory: () => ({ getPrecios: getPrecios = jasmine.createSpy('getPrecios').and.returnValue(NEVER) })
     }]
@@ -72,7 +84,7 @@ describe('AppComponent', () => {
     expect(match('hoy', 'extra')).toBeNull();
   });
 
-  it('uses real route links and keeps History honestly disabled', async () => {
+  it('uses real route links and historico enabled as a third nav link', async () => {
     const router = TestBed.inject(Router);
     const fixture = TestBed.createComponent(AppComponent);
     fixture.detectChanges();
@@ -81,12 +93,11 @@ describe('AppComponent', () => {
     fixture.detectChanges();
     const compiled = fixture.nativeElement as HTMLElement;
     const links = Array.from(compiled.querySelectorAll('nav a')) as HTMLAnchorElement[];
-    const history = compiled.querySelector('[aria-label="Historial, próximamente"]') as HTMLButtonElement;
 
     expect(compiled.querySelector('header a')?.getAttribute('href')).toBe('/hoy');
-    expect(links.map(link => link.getAttribute('href'))).toEqual(['/hoy', '/manana']);
+    expect(links.map(link => link.getAttribute('href'))).toEqual(['/hoy', '/manana', '/historico']);
     expect(links[0].getAttribute('aria-current')).toBe('page');
-    expect(history.disabled).toBeTrue();
+    expect(links[2].getAttribute('aria-label')).toBe('Ir al historial');
     expect(compiled.querySelectorAll('app-icon svg[aria-hidden="true"]')).toHaveSize(6);
   });
 
@@ -106,6 +117,7 @@ describe('AppComponent', () => {
       expect(fixture.nativeElement.querySelectorAll('[data-day]')).toHaveSize(1);
     }
 
-    expect(getPrecios.calls.allArgs()).toEqual([['today'], ['tomorrow']]);
+    expect(getPrecios.calls.allArgs()).toEqual([['today', 'peninsular'], ['tomorrow', 'peninsular']]);
+
   });
 });

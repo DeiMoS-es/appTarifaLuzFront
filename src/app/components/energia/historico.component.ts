@@ -1,4 +1,5 @@
-import { Component, OnInit } from '@angular/core';
+import { Component, Inject, OnInit, PLATFORM_ID } from '@angular/core';
+import { isPlatformBrowser } from '@angular/common';
 import { HistoricoService } from 'src/app/services/historico.service';
 import { PrecioDiario, PriceZone } from 'src/app/interfaces/data';
 
@@ -7,7 +8,14 @@ type Range = 'semana' | 'mes' | 'anio';
 @Component({
   selector: 'app-historico',
   templateUrl: './historico.component.html',
-  styleUrls: ['./historico.component.css']
+  styleUrls: ['./historico.component.css'],
+  // ngSkipHydration: two incompatibilities with Angular 16 DOM reconciliation:
+  // 1. showTooltipAtPoint() calls document.querySelector('.chart-area') directly
+  //    (~line 274) — raw DOM access bypasses Angular's hydration bookkeeping and
+  //    produces NG0500 node-not-found errors when the client tries to reconcile.
+  // 2. The insight card uses [innerHTML]="insightSummary().text" (~line 85 of the
+  //    template) — Angular 16 hydration cannot reconcile innerHTML-bound content.
+  host: { ngSkipHydration: 'true' },
 })
 export class HistoricoComponent implements OnInit {
   range: Range = 'semana';
@@ -42,9 +50,13 @@ export class HistoricoComponent implements OnInit {
   selectedWeekDays: PrecioDiario[] | null = null;
 
 
-  constructor(private historicoService: HistoricoService) {}
+  constructor(
+    private historicoService: HistoricoService,
+    @Inject(PLATFORM_ID) private platformId: object
+  ) {}
 
   ngOnInit(): void {
+    if (!isPlatformBrowser(this.platformId)) return;
     this.load(this.range);
   }
 
