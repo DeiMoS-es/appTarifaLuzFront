@@ -46,7 +46,7 @@ import { buildTodayPriceViewModel, TodayPriceViewModel } from './today-price';
     </div>
   `,
   styles: [`
-    :host{display:block}.chart-grid{display:grid;grid-template-columns:repeat(24,minmax(0,1fr));gap:3px;height:11rem;margin:1.25rem 0 0;padding:0;list-style:none}.chart-grid li{display:grid;grid-template-rows:1fr 1rem;min-width:0;text-align:center;font-size:.65rem;color:#374151}.bar-slot{display:flex;align-items:flex-end;min-width:0;height:100%;border-bottom:1px solid #c7c7c7}.bar{display:block;width:100%;min-height:4px;border-radius:3px 3px 0 0}.bar[data-band=low]{background:#38bdf8}.bar[data-band=medium]{background:#fbbf24}.bar[data-band=high]{background:#ef7668}.bar[aria-current=time]{outline:2px solid #073f78;outline-offset:1px}
+    :host{display:block}.chart-grid{display:grid;grid-template-columns:repeat(24,minmax(0,1fr));column-gap:4px;height:11rem;margin:1.25rem 0 0;padding:0;list-style:none}.chart-grid li{position:relative;display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:1fr 1rem;min-width:0;text-align:center;font-size:.65rem;color:#374151}.bar-slot{display:flex;align-items:flex-end;min-width:0;height:100%;border-bottom:1px solid #c7c7c7}.bar{display:block;box-sizing:border-box;width:100%;min-height:4px;border-radius:4px 4px 0 0}[data-axis-label]{position:absolute;bottom:0;left:50%;transform:translateX(-50%);line-height:1rem;white-space:nowrap}.bar[data-band=low]{background:#38bdf8}.bar[data-band=medium]{background:#fbbf24}.bar[data-band=high]{background:#ef7668}.bar[aria-current=time]{outline:2px solid #073f78;outline-offset:0}
   `]
 })
 export class TodayPriceComponent implements OnInit, OnChanges, OnDestroy {

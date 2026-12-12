@@ -3,6 +3,27 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { AvailableResult } from '../../../interfaces/data';
 import { TodayPriceComponent } from './today-price.component';
 
+function measureChartLayout(host: HTMLElement): { widths: number[]; gaps: number[]; labelOffsets: number[] } {
+  const bars = Array.from(host.querySelectorAll('.chart-grid .bar')).map(bar => bar.getBoundingClientRect());
+  const widths = bars.map(rect => rect.width);
+  const gaps = bars.slice(1).map((rect, index) => rect.left - bars[index].right);
+  const labelOffsets = (Array.from(host.querySelectorAll('.chart-grid [data-axis-label]')) as HTMLElement[]).map(label => {
+    const bar = label.closest('li')!.querySelector('.bar')!.getBoundingClientRect();
+    const box = label.getBoundingClientRect();
+    return Math.abs((box.left + box.right) / 2 - (bar.left + bar.right) / 2);
+  });
+  return { widths, gaps, labelOffsets };
+}
+
+function expectEvenChartLayout(host: HTMLElement): void {
+  const { widths, gaps, labelOffsets } = measureChartLayout(host);
+  expect(widths.length).toBe(24);
+  expect(Math.max(...widths) - Math.min(...widths)).toBeLessThan(0.5);
+  expect(Math.min(...gaps)).toBeGreaterThanOrEqual(3.5);
+  expect(labelOffsets.length).toBeGreaterThan(0);
+  expect(Math.max(...labelOffsets)).toBeLessThan(1);
+}
+
 describe('TodayPriceComponent', () => {
   let fixture: ComponentFixture<TodayPriceComponent>;
   const result: AvailableResult = {
@@ -91,6 +112,22 @@ describe('TodayPriceComponent', () => {
     expect(fixture.nativeElement.querySelectorAll('[role="meter"]').length).toBe(24);
     const ticks = Array.from(fixture.nativeElement.querySelectorAll('[data-axis-label]')) as HTMLElement[];
     expect(ticks.map(tick => tick.textContent?.trim())).toEqual(['0h', '6h', '12h', '18h']);
+  });
+
+  it('keeps the 24 chart columns equally wide with a visible gap at mobile width, labels centred on their bar', () => {
+    fixture.nativeElement.style.display = 'block';
+    fixture.nativeElement.style.width = '288px';
+    fixture.componentRef.setInput('result', {
+      ...result, expectedIntervalCount: 24, receivedIntervalCount: 24,
+      values: Array.from({ length: 24 }, (_, hour) => ({
+        startsAt: `2026-08-21T${hour.toString().padStart(2, '0')}:00:00+02:00`,
+        instant: new Date(Date.parse('2026-08-20T22:00:00Z') + hour * 3_600_000).toISOString(),
+        utcOffsetMinutes: 120, valueEurMWh: 10 + hour
+      }))
+    });
+    fixture.detectChanges();
+
+    expectEvenChartLayout(fixture.nativeElement);
   });
 
   it('refreshes exactly on the next clock-minute boundary and clears the timer on destroy', () => {
