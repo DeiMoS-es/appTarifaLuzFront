@@ -1,21 +1,22 @@
 {
+  "$schema": "https://openapi.vercel.sh/vercel.json",
   "framework": null,
   "buildCommand": "pnpm build:ssg",
   "outputDirectory": "dist/app-tarifa-luz-front",
-  "headers": [
+  "routes": [
+    { "src": "^/precios/?$", "status": 308, "headers": { "Location": "/hoy" } },
     {
-      "source": "/(.*)\\.([0-9a-f]{16})\\.(js|css|woff2?)",
-      "headers": [
-        { "key": "Cache-Control", "value": "public, max-age=31536000, immutable" }
-      ]
+      "src": "^/(.*)\\.([0-9a-f]{16})\\.(js|css|woff2?)$",
+      "headers": { "Cache-Control": "public, max-age=31536000, immutable" },
+      "continue": true
+    },
+    { "src": "^/(hoy|manana|historico)/?$", "dest": "/$1/index.html" },
+    { "handle": "filesystem" },
+    {
+      "src": "^/.*$",
+      "status": 404,
+      "dest": "/404.html",
+      "headers": { "Cache-Control": "public, max-age=0, must-revalidate" }
     }
-  ],
-  "redirects": [
-    { "source": "/precios", "destination": "/hoy", "permanent": true }
-  ],
-  "rewrites": [
-    { "source": "/hoy", "destination": "/hoy/index.html" },
-    { "source": "/manana", "destination": "/manana/index.html" },
-    { "source": "/historico", "destination": "/historico/index.html" }
   ]
 }
