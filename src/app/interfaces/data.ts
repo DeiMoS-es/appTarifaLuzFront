@@ -101,4 +101,8 @@ export interface PrecioDiario {
 export interface HistoricoResponse {
   range: 'semana' | 'mes' | 'anio';
   values: PrecioDiario[];
+  /** Set by the backend when some days of the requested window have no cached data. */
+  partial?: boolean;
+  message?: string;
+  metadata?: { requestedDays?: number; availableDays?: number; missingDays?: number; bucketCount?: number };
 }
