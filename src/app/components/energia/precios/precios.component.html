@@ -2,7 +2,7 @@
   <section *ngIf="selectedDay === 'today'" class="day" [class.today-available]="todayDay.state === 'available'" data-day="today" aria-labelledby="today-title">
     <app-zone-selector class="page-zone" controlId="price-zone" [zone]="selectedZone" (zoneChange)="changeZone($event)"></app-zone-selector>
     <h1 class="page-heading">Precio de la luz hoy por horas</h1>
-    <p class="page-intro">Consulta el precio de la electricidad de hoy para cada hora del día en la tarifa regulada PVPC (2.0TD), con datos oficiales de Red Eléctrica. Elige tu zona (Península, Canarias, Baleares, Ceuta o Melilla), descubre las horas más baratas y más caras, y organiza el uso de tus electrodomésticos para ahorrar en la factura.</p>
+    <p class="page-intro">Consulta el precio de la electricidad de hoy para cada hora del día en la tarifa regulada PVPC (2.0TD), con datos oficiales de Red Eléctrica. De momento mostramos los precios de la Península; pronto añadiremos Canarias, Baleares, Ceuta y Melilla. Descubre las horas más baratas y más caras, y organiza el uso de tus electrodomésticos para ahorrar en la factura.</p>
     <div class="day-body" data-day-body [class.is-refreshing]="refreshing.today" [attr.aria-busy]="refreshing.today ? 'true' : null">
     <ng-container *ngIf="availableResult(todayDay) as result; else todayState">
       <h2 id="today-title" class="sr-only">Hoy</h2>

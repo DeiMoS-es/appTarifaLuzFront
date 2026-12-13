@@ -1,5 +1,5 @@
 import { TestBed } from '@angular/core/testing';
-import { ZONE_STORAGE_KEY, ZoneService, zoneLabel } from './zone.service';
+import { AVAILABLE_ZONES, ZONE_STORAGE_KEY, ZoneService, isZoneAvailable, zoneLabel } from './zone.service';
 
 class MemoryStorage {
   private readonly data = new Map<string, string>();
@@ -14,11 +14,24 @@ describe('ZoneService', () => {
     expect(service.current).toBe('peninsular');
   });
 
-  it('restores a valid stored zone', () => {
+  it('restores a stored zone that has data', () => {
+    const storage = new MemoryStorage();
+    storage.setItem(ZONE_STORAGE_KEY, 'peninsular');
+    const service = new ZoneService('browser' as unknown as object, storage as unknown as Storage);
+    expect(service.current).toBe('peninsular');
+  });
+
+  it('falls back to peninsular for a stored zone without a data source yet', () => {
     const storage = new MemoryStorage();
     storage.setItem(ZONE_STORAGE_KEY, 'canarias');
     const service = new ZoneService('browser' as unknown as object, storage as unknown as Storage);
-    expect(service.current).toBe('canarias');
+    expect(service.current).toBe('peninsular');
+  });
+
+  it('only peninsular has a data source today', () => {
+    expect(AVAILABLE_ZONES).toEqual(['peninsular']);
+    expect(isZoneAvailable('peninsular')).toBeTrue();
+    for (const zone of ['canarias', 'baleares', 'ceuta', 'melilla'] as const) expect(isZoneAvailable(zone)).toBeFalse();
   });
 
   it('ignores an unknown stored value', () => {
@@ -86,10 +99,14 @@ describe('ZoneService', () => {
       expect(localStorage.getItem(ZONE_STORAGE_KEY)).toBe('canarias');
     });
 
-    it('restores the zone saved in localStorage on a new visit', () => {
+    it('reads the zone saved in localStorage on a new visit (unavailable zones fall back to peninsular)', () => {
+      localStorage.setItem(ZONE_STORAGE_KEY, 'peninsular');
+      TestBed.configureTestingModule({});
+      expect(TestBed.inject(ZoneService).current).toBe('peninsular');
+      TestBed.resetTestingModule();
       localStorage.setItem(ZONE_STORAGE_KEY, 'melilla');
       TestBed.configureTestingModule({});
-      expect(TestBed.inject(ZoneService).current).toBe('melilla');
+      expect(TestBed.inject(ZoneService).current).toBe('peninsular');
     });
   });
 });
