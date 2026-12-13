@@ -3,6 +3,7 @@ import { isPlatformBrowser } from '@angular/common';
 import { HistoricoService } from 'src/app/services/historico.service';
 import { PrecioDiario, PriceZone } from 'src/app/interfaces/data';
 import { ZoneService } from 'src/app/services/zone.service';
+import { TimelineGap, buildTimeline, splitByDateMidpoint } from './historico-timeline';
 import { Subscription } from 'rxjs';
 
 type Range = 'semana' | 'mes' | 'anio';
@@ -25,6 +26,10 @@ export class HistoricoComponent implements OnInit, OnDestroy {
   loading = false;
   /** Reloading for a new zone: the previous data stays visible, dimmed, until the new data arrives. */
   refreshing = false;
+  /** Periods without records inside the shown range, on the real time axis. */
+  gaps: TimelineGap[] = [];
+  /** Days the backend reported as missing for the requested window (null when complete). */
+  missingDays: number | null = null;
   private loadSubscription?: Subscription;
   private readonly zoneStore: ZoneService;
   error: string | null = null;
@@ -104,16 +109,11 @@ export class HistoricoComponent implements OnInit, OnDestroy {
       next: resp => {
         try {
           this.values = resp.values || [];
-          // Log incoming response for debugging (mostrar en consola qué llega desde el backend)
-          try { console.log('[historico] resp', resp); } catch(e) {}
-          try { console.log('[historico] values length', (this.values && this.values.length) || 0, 'sample', (this.values || []).slice(0,5)); } catch(e) {}
+          this.missingDays = resp.partial && typeof resp.metadata?.missingDays === 'number' && resp.metadata.missingDays > 0
+            ? resp.metadata.missingDays : (resp.partial ? 0 : null);
 
           // keep chart data chronological (oldest -> newest)
           this.buildChart();
-
-          // Log chart internals after build to understand qué se está pintando
-          try { console.log('[historico] chartPoints', this.chartPoints); } catch(e) {}
-          try { console.log('[historico] chartPath (len)', this.chartPath ? this.chartPath.length : 0, 'chartAreaPath (len)', this.chartAreaPath ? this.chartAreaPath.length : 0); } catch(e) {}
 
           // reverse a copy for list display so newest appears first
           this.displayValues = [...this.values].reverse();
@@ -137,158 +137,93 @@ export class HistoricoComponent implements OnInit, OnDestroy {
     });
   }
 
-  // Build a simple SVG line path from daily media values and compute axis ticks
+  // Build the SVG chart on a real time axis: x follows the date, gaps are explicit, nothing is interpolated.
   private buildChart(): void {
-    // Build chart while gracefully handling missing days (media === null).
-    // Keep chartPoints in 1:1 correspondence with this.values so tooltips and
-    // interactions remain indexed, but compute path only for defined points.
     const width = 600; // viewBox width
-    const height = 200; // ViewBox height
+    const height = 200; // viewBox height
     const padding = 30;
-    const count = this.values.length;
-    if (count === 0) {
+    this.gaps = [];
+    if (this.values.length === 0) {
       this.chartPath = '';
+      this.chartAreaPath = '';
       this.chartPoints = [];
       this.chartXAxisTicks = [];
       this.chartYAxisTicks = [];
       return;
     }
 
-    const valueNums = this.values.map(v => v.media);
-    const finiteNums = valueNums.filter(n => n !== null && Number.isFinite(n)) as number[];
-    if (finiteNums.length === 0) {
+    const timeline = buildTimeline(this.values, this.range, { width, height, padding });
+    this.chartPoints = timeline.points.map(p => ({ x: p.x, y: p.y, value: p.value, label: this.dayLabel(p.meta.fecha), meta: p.meta })) as any;
+    this.gaps = timeline.gaps;
+
+    if (timeline.min === null || timeline.max === null) {
       // No numeric data to draw
       this.chartPath = '';
-      this.chartPoints = this.values.map((v, i) => ({ x: padding + i, y: null as any, value: null as any, label: this.dayLabel(v.fecha), meta: v }));
+      this.chartAreaPath = '';
       this.chartXAxisTicks = [];
       this.chartYAxisTicks = [];
       return;
     }
 
-    const min = Math.min(...finiteNums);
-    const max = Math.max(...finiteNums);
-    const span = max - min || 1;
-    const stepX = (width - padding * 2) / Math.max(1, count - 1);
+    // Smooth path per contiguous segment; the area is closed per segment so it never spans a gap.
+    const segmentPath = (seg: { x: number; y: number }[]): string => seg.map((p, i) => {
+      if (i === 0) return `M ${p.x} ${p.y}`;
+      const prev = seg[i - 1];
+      const cx = (prev.x + p.x) / 2;
+      return `Q ${prev.x} ${prev.y} ${cx} ${(prev.y + p.y) / 2} T ${p.x} ${p.y}`;
+    }).join(' ');
+    this.chartPath = timeline.segments.map(segmentPath).join(' ');
+    this.chartAreaPath = timeline.segments
+      .filter(seg => seg.length > 1)
+      .map(seg => `${segmentPath(seg)} L ${seg[seg.length - 1].x} ${height} L ${seg[0].x} ${height} Z`)
+      .join(' ');
 
-    const points: { x: number; y: number | null; value: number | null; label: string; meta?: PrecioDiario }[] = [];
-    for (let i = 0; i < count; i++) {
-      const x = padding + i * stepX;
-      const val = this.values[i].media;
-      let y: number | null = null;
-      // treat undefined, null, non-finite values as missing
-      if (val !== null && val !== undefined && Number.isFinite(val)) {
-        const normalized = (val - min) / span;
-        const computed = padding + (1 - normalized) * (height - padding * 2);
-        // guard against NaN or Infinity after computation
-        if (Number.isFinite(computed)) y = computed;
-        else y = null;
-      } else {
-        y = null;
-      }
-      const label = this.dayLabel(this.values[i].fecha);
-      points.push({ x, y, value: val, label, meta: this.values[i] });
-    }
-
-    // Defensive: ensure any non-finite y values are normalized to null so template checks work
-    for (const p of points) {
-      if (p.y === undefined || p.y === null || !Number.isFinite(p.y as any)) {
-        p.y = null;
-      }
-    }
-
-    // Build smooth path for contiguous segments of defined points
-    const dSegments: string[] = [];
-    let segmentPoints: { x: number; y: number }[] = [];
-    const pushSegmentPath = (seg: { x: number; y: number }[]) => {
-      if (seg.length === 0) return;
-      const segD: string[] = [];
-      for (let i = 0; i < seg.length; i++) {
-        const p = seg[i];
-        if (i === 0) segD.push(`M ${p.x} ${p.y}`);
-        else {
-          const prev = seg[i - 1];
-          const cx = (prev.x + p.x) / 2;
-          segD.push(`Q ${prev.x} ${prev.y} ${cx} ${(prev.y + p.y) / 2}`);
-          segD.push(`T ${p.x} ${p.y}`);
-        }
-      }
-      dSegments.push(segD.join(' '));
-    };
-
-    for (const p of points) {
-      if (p.y === null) {
-        // flush existing segment
-        pushSegmentPath(segmentPoints);
-        segmentPoints = [];
-      } else {
-        segmentPoints.push({ x: p.x, y: p.y });
-      }
-    }
-    // flush last
-    pushSegmentPath(segmentPoints);
-
-    // Debug: log numeric summary and generated segments for inspection
-    try { console.log('[historico] finiteNums', finiteNums); } catch(e) {}
-    try { console.log('[historico] min/max/span', min, max, span); } catch(e) {}
-    try { console.log('[historico] dSegments', dSegments); } catch(e) {}
-
-    // Compute Y axis ticks: min, avg, max (converted to display cts)
+    // Y axis ticks: min, average of the available days, max (display cts)
+    const min = timeline.min;
+    const max = timeline.max;
     const avg = this.overallAverage() ?? (min + max) / 2;
-    const yVals = [min, avg, max];
-    this.chartYAxisTicks = yVals.map(v => {
-      const normalized = (v - min) / span;
-      const y = padding + (1 - normalized) * (height - padding * 2);
-      return { y, label: this.formatCurrency(v) };
-    });
+    this.chartYAxisTicks = [min, avg, max].map(v => ({ y: timeline.yForValue(v), label: this.formatCurrency(v) }));
 
-    // Compute X axis ticks depending on range
+    // X axis ticks on the real time axis
     const xTicks: { x: number; label: string }[] = [];
+    const firstFecha = timeline.points[0].meta.fecha;
+    const lastFecha = timeline.points[timeline.points.length - 1].meta.fecha;
     if (this.range === 'anio') {
-      // pick one tick per month: find first occurrence index for each month
-      const seen = new Set<number>();
-      for (let i = 0; i < this.values.length; i++) {
-        const d = new Date(this.values[i].fecha + 'T00:00:00');
-        const m = d.getMonth();
-        if (!seen.has(m)) {
-          seen.add(m);
-          xTicks.push({ x: padding + i * stepX, label: d.toLocaleDateString('es-ES', { month: 'short' }).toUpperCase() });
-        }
-        if (seen.size >= 12) break;
+      // one tick per calendar month at the 1st of the month, including months without data
+      const cursor = new Date(firstFecha + 'T00:00:00Z');
+      cursor.setUTCDate(1);
+      if (cursor.toISOString().slice(0, 10) < firstFecha) cursor.setUTCMonth(cursor.getUTCMonth() + 1);
+      while (cursor.toISOString().slice(0, 10) <= lastFecha) {
+        const iso = cursor.toISOString().slice(0, 10);
+        xTicks.push({ x: timeline.xForDate(iso), label: cursor.toLocaleDateString('es-ES', { month: 'short', timeZone: 'UTC' }).replace('.', '').toUpperCase() });
+        cursor.setUTCMonth(cursor.getUTCMonth() + 1);
       }
     } else if (this.range === 'mes') {
-      // for month, show every ~5 days to avoid clutter
-      const step = Math.max(1, Math.floor(count / 6));
-      for (let i = 0; i < count; i += step) {
-        const d = new Date(this.values[i].fecha + 'T00:00:00');
-        xTicks.push({ x: padding + i * stepX, label: String(d.getDate()) });
+      // every ~5 days, plus the last day
+      const step = Math.max(1, Math.floor(timeline.points.length / 6));
+      for (let i = 0; i < timeline.points.length; i += step) {
+        xTicks.push({ x: timeline.points[i].x, label: this.dayNumber(timeline.points[i].meta.fecha) });
       }
-      // ensure last day label present
-      const last = this.values.length - 1;
-      if (last >= 0) {
-        const d = new Date(this.values[last].fecha + 'T00:00:00');
-        xTicks.push({ x: padding + last * stepX, label: String(d.getDate()) });
-      }
+      const lastPoint = timeline.points[timeline.points.length - 1];
+      if (xTicks[xTicks.length - 1]?.x !== lastPoint.x) xTicks.push({ x: lastPoint.x, label: this.dayNumber(lastPoint.meta.fecha) });
     } else {
-      // semana: show weekday names for each point
-      for (let i = 0; i < this.values.length; i++) {
-        const d = new Date(this.values[i].fecha + 'T00:00:00');
-        xTicks.push({ x: padding + i * stepX, label: d.toLocaleDateString('es-ES', { weekday: 'short' }).toUpperCase() });
+      // semana: weekday name for each record
+      for (const point of timeline.points) {
+        const d = new Date(point.meta.fecha + 'T00:00:00');
+        xTicks.push({ x: point.x, label: d.toLocaleDateString('es-ES', { weekday: 'short' }).replace('.', '').toUpperCase() });
       }
     }
-
-    this.chartPath = dSegments.join(' ');
-
-    // compute a safe area path using first/last defined point to avoid referencing null Y values
-    const firstDefined = points.find(p => p.y !== null);
-    const lastDefined = (() => { for (let i = points.length - 1; i >= 0; i--) if (points[i].y !== null) return points[i]; return null; })();
-    if (this.chartPath && firstDefined && lastDefined) {
-      this.chartAreaPath = `M ${firstDefined.x} ${firstDefined.y} ${this.chartPath} L ${lastDefined.x} ${height} L ${firstDefined.x} ${height} Z`;
-    } else {
-      this.chartAreaPath = '';
-    }
-
-    this.chartPoints = points as any;
     this.chartXAxisTicks = xTicks;
+  }
+
+  /** True when the shown period has days without data (gaps between records or reported by the backend). */
+  get hasMissingData(): boolean {
+    return this.gaps.length > 0 || this.missingDays !== null;
+  }
+
+  /** Short human date, e.g. "7 sep 2026". */
+  gapDate(fecha: string): string {
+    return new Date(fecha + 'T00:00:00Z').toLocaleDateString('es-ES', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' }).replace('.', '');
   }
 
   // Tooltip helpers
@@ -426,21 +361,7 @@ export class HistoricoComponent implements OnInit, OnDestroy {
       };
     }
 
-    const pivot = (() => {
-      switch (this.range) {
-        case 'semana':
-          return Math.max(2, Math.ceil(this.values.length / 2));
-        case 'mes':
-          return Math.max(5, Math.ceil(this.values.length / 2));
-        case 'anio':
-          return Math.ceil(this.values.length / 2);
-        default:
-          return Math.ceil(this.values.length / 2);
-      }
-    })();
-
-    const previous = this.values.slice(0, pivot);
-    const current = this.values.slice(pivot);
+    const { previous, current } = splitByDateMidpoint(this.values);
     const previousAvg = this.averageFor(previous);
     const currentAvg = this.averageFor(current);
 

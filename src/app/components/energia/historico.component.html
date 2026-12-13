@@ -17,7 +17,7 @@
       <div class="card-header">
         <div>
           <div class="title">Evolución</div>
-          <div class="subtitle">Media últimos {{ range === 'semana' ? '7 días' : (range === 'mes' ? '30 días' : '365 días') }}</div>
+          <div class="subtitle">Media últimos {{ range === 'semana' ? '7 días' : (range === 'mes' ? '30 días' : '365 días') }}<span *ngIf="hasMissingData" data-partial-subtitle> · solo días con datos</span></div>
         </div>
         <div class="big-metric">{{ formatCurrency(overallAverage()) }}</div>
       </div>
@@ -30,6 +30,18 @@
               <stop offset="100%" stop-color="#ffffff" stop-opacity="0" />
             </linearGradient>
           </defs>
+
+          <defs>
+            <pattern id="gapHatch" width="10" height="10" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+              <rect width="10" height="10" fill="#f1f5f9"></rect>
+              <line x1="0" y1="0" x2="0" y2="10" stroke="#cbd5e1" stroke-width="3"></line>
+            </pattern>
+          </defs>
+          <!-- periods without records: shown explicitly, never bridged by the line -->
+          <g *ngFor="let g of gaps" data-gap>
+            <rect class="gap-band" [attr.x]="g.x1" y="22" [attr.width]="g.x2 - g.x1" height="150" fill="url(#gapHatch)"></rect>
+            <text *ngIf="g.x2 - g.x1 >= 70" class="gap-label" [attr.x]="(g.x1 + g.x2) / 2" y="102" text-anchor="middle">Sin datos</text>
+          </g>
 
           <path [attr.d]="chartPath" fill="none" stroke="#0b4a8b" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"></path>
           <g *ngFor="let p of chartPoints; let idx = index">
@@ -63,6 +75,14 @@
             </g>
           </g>
         </svg>
+
+        <p *ngIf="hasMissingData" class="data-notice" role="note" data-missing-notice>
+          <ng-container *ngIf="gaps.length; else reported">
+            Sin datos <ng-container *ngFor="let g of gaps; let last = last">del {{ gapDate(g.from) }} al {{ gapDate(g.to) }} ({{ g.days }} {{ g.days === 1 ? 'día' : 'días' }}){{ last ? '' : '; ' }}</ng-container>.
+          </ng-container>
+          <ng-template #reported>Faltan datos de {{ missingDays ? missingDays + ' días' : 'algunos días' }} en este periodo.</ng-template>
+          La media y la comparativa solo usan los días con datos.
+        </p>
 
         <div class="chart-tooltip" *ngIf="tooltipVisible" [style.left.px]="tooltipX" [style.top.px]="tooltipY">
           <div class="tt-arrow" [style.left.px]="tooltipArrowX"></div>
