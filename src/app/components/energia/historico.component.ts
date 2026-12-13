@@ -195,7 +195,7 @@ export class HistoricoComponent implements OnInit, OnDestroy {
       if (cursor.toISOString().slice(0, 10) < firstFecha) cursor.setUTCMonth(cursor.getUTCMonth() + 1);
       while (cursor.toISOString().slice(0, 10) <= lastFecha) {
         const iso = cursor.toISOString().slice(0, 10);
-        xTicks.push({ x: timeline.xForDate(iso), label: cursor.toLocaleDateString('es-ES', { month: 'short', timeZone: 'UTC' }).replace('.', '').toUpperCase() });
+        xTicks.push({ x: timeline.xForDate(iso), label: cursor.toLocaleDateString('es-ES', { month: 'short', timeZone: 'UTC' }).replace('.', '').slice(0, 3).toUpperCase() });
         cursor.setUTCMonth(cursor.getUTCMonth() + 1);
       }
     } else if (this.range === 'mes') {
@@ -214,6 +214,13 @@ export class HistoricoComponent implements OnInit, OnDestroy {
       }
     }
     this.chartXAxisTicks = xTicks;
+  }
+
+  /** Backend-reported missing days, when it reports more than the gaps visible between records. */
+  get extraMissingDays(): number | null {
+    if (this.missingDays === null || this.missingDays === 0) return null;
+    const visible = this.gaps.reduce((total, gap) => total + gap.days, 0);
+    return this.missingDays > visible ? this.missingDays : null;
   }
 
   /** True when the shown period has days without data (gaps between records or reported by the backend). */

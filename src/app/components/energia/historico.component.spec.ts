@@ -143,6 +143,8 @@ describe('HistoricoComponent – TestBed (browser env)', () => {
       const notice = el.querySelector('[data-missing-notice]')!.textContent!.replace(/\s+/g, ' ');
       expect(notice).toContain('del 7 sept 2026 al 8 nov 2026 (63 días)');
       expect(notice).toContain('solo usan los días con datos');
+      expect(notice).toContain('En total faltan 69 días en el periodo.');
+      expect(component.chartXAxisTicks.every((t: any) => t.label.length <= 3)).toBeTrue();
       expect(el.querySelector('[data-partial-subtitle]')).not.toBeNull();
       // the line has one subpath per contiguous run: 3 weeks, then 2 weeks
       expect((component.chartPath.match(/M /g) || []).length).toBe(2);
@@ -152,6 +154,11 @@ describe('HistoricoComponent – TestBed (browser env)', () => {
       showYear(gappedYear);
       const xs = component.chartPoints.map((p: any) => p.x);
       expect((xs[3] - xs[2]) / (xs[1] - xs[0])).toBeCloseTo(10, 5);
+    });
+
+    it('keeps the big average on one line', () => {
+      const el = showYear(gappedYear);
+      expect(getComputedStyle(el.querySelector('.big-metric')!).whiteSpace).toBe('nowrap');
     });
 
     it('shows no gap band or notice when the period is complete', () => {

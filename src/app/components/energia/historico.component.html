@@ -79,6 +79,7 @@
         <p *ngIf="hasMissingData" class="data-notice" role="note" data-missing-notice>
           <ng-container *ngIf="gaps.length; else reported">
             Sin datos <ng-container *ngFor="let g of gaps; let last = last">del {{ gapDate(g.from) }} al {{ gapDate(g.to) }} ({{ g.days }} {{ g.days === 1 ? 'día' : 'días' }}){{ last ? '' : '; ' }}</ng-container>.
+            <ng-container *ngIf="extraMissingDays as total">En total faltan {{ total }} días en el periodo.</ng-container>
           </ng-container>
           <ng-template #reported>Faltan datos de {{ missingDays ? missingDays + ' días' : 'algunos días' }} en este periodo.</ng-template>
           La media y la comparativa solo usan los días con datos.
