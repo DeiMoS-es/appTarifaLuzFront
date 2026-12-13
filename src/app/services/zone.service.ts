@@ -20,6 +20,16 @@ export const ZONE_STORAGE = new InjectionToken<Storage | null>('ZONE_STORAGE', {
 
 export const PRICE_ZONES: readonly PriceZone[] = ['peninsular', 'canarias', 'baleares', 'ceuta', 'melilla'];
 
+/**
+ * Zones with a real data source today. REE's precios-mercados-tiempo-real widget only serves the
+ * peninsular system (other geo_limit values return HTTP 400), so the rest are shown as "próximamente".
+ */
+export const AVAILABLE_ZONES: readonly PriceZone[] = ['peninsular'];
+
+export function isZoneAvailable(zone: PriceZone): boolean {
+  return AVAILABLE_ZONES.includes(zone);
+}
+
 const LABELS: Record<PriceZone, string> = {
   peninsular: 'Península',
   canarias: 'Canarias',
@@ -69,7 +79,7 @@ export class ZoneService {
   private read(): PriceZone {
     try {
       const stored = this.storage?.getItem(ZONE_STORAGE_KEY);
-      return isPriceZone(stored) ? stored : 'peninsular';
+      return isPriceZone(stored) && isZoneAvailable(stored) ? stored : 'peninsular';
     } catch {
       return 'peninsular';
     }
